@@ -1,0 +1,7 @@
+*.cache
+*.temp
+*.tmp
+
+cache/
+temp/
+tmp/
