@@ -10,3 +10,5 @@ tmp/
 test*.py
 *.test
 test/
+
+__pycache__/
