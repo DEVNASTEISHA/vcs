@@ -6,3 +6,7 @@ cache/
 temp/
 tmp/
 .obsidian/
+
+test*.py
+*.test
+test/
