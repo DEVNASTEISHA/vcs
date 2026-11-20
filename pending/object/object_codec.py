@@ -6,12 +6,20 @@ _NUL = b"\x00"
 _SPACE = b" "
 _DIGITS = frozenset(b"0123456789")
 
+# Check whether the given oid is valid
+def is_valid_oid(oid: str) -> bool:
+    return (
+        isinstance(oid, str)
+        and len(oid) == 40
+        and all(c in "0123456789abcdef" for c in oid)
+    )
+
 # Encode Object according to `git` documentation
 def encode_object(data: bytes, object_type: str) -> bytes:
     if object_type not in SUPPORTED_TYPES:
-        raise ValueError(f"unsupportted type: {object_type}")
+        raise ValueError(f"object store: unsupported type: {object_type}")
     if not isinstance(data, bytes):
-        raise TypeError("data must be bytes")
+        raise TypeError("object store: data must be bytes")
     return (
         object_type.encode("ascii")
         + _SPACE
@@ -51,7 +59,7 @@ def _decode_header(header: bytes) -> tuple[str, int]:
         raise ValueError("object store: non-ASCII type") from e
 
     if object_type not in SUPPORTED_TYPES:
-        raise ValueError(f"object store: unsupportted type {object_type!r}")
+        raise ValueError(f"object store: unsupported type {object_type!r}")
     if not size_bytes or not all(c in _DIGITS for c in size_bytes):
         raise ValueError("object store: bad size in header")
 

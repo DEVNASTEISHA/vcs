@@ -5,8 +5,9 @@ import tempfile
 import zlib
 from pathlib import Path
 from typing import Protocol
+from collections.abc import Iterator
 
-from object_codec import produce_oid, encode_object, decode_object
+from object.object_codec import produce_oid, encode_object, decode_object, is_valid_oid
 
 """ 
 Contract:
@@ -25,6 +26,7 @@ class ObjectStore(Protocol):
     def exists(self, oid: str) -> bool: ...
     def write(self, oid: str, store: bytes) -> None: ...
     def read(self, oid: str) -> bytes: ...
+    def scan(self, prefix: str) -> Iterator[str]: ...
 
 class DiskObjectStore:
     def __init__(self, dot_vcs_objects_dir: Path) -> None:
@@ -58,9 +60,23 @@ class DiskObjectStore:
         return zlib.decompress(self._path(oid).read_bytes())
 
     def _path(self, oid: str) -> Path:
-        if len(oid) != 40 or not all(c in "0123456789abcdef" for c in oid):
+        if not is_valid_oid(oid):
             raise ValueError(f"bad oid: {oid!r}")
         return self._objects / oid[:2] / oid[2:]
+
+    def scan(self, prefix: str) -> Iterator[str]:
+        if len(prefix) < 2:
+            raise ValueError("scan: prefix must be at least 2 characters")
+        shard = prefix[:2]
+        subdir = self._objects / shard
+        if not subdir.is_dir():
+            return
+        for entry in subdir.iterdir():
+            if not entry.is_file():
+                continue
+            oid = shard + entry.name
+            if oid.startswith(prefix):
+                yield oid
 
 
 def hash_and_maybe_store(
