@@ -30,4 +30,7 @@ class InvalidOidError(Exception):
         self.reason = reason
         super().__init__(f"invalid object name '{name}': {reason}")
 
+class InvalidCommitSignatureError(Exception):
+    """Author or commiter fields (env vars) are malformed."""
+
 

@@ -11,6 +11,8 @@ from commands.hash_object import (
     run_hash_object,
 )
 from commands.cat_file import parse_cat_file, run_cat_file
+from commands.commit_tree import parse_commit_tree, run_commit_tree
+
 from object.object_store import DiskObjectStore
 from vcs.find_vcs_dir import find_vcs_dir
 
@@ -18,6 +20,7 @@ from vcs.find_vcs_dir import find_vcs_dir
 _REGISTRY = {
     "hash-object": (parse_hash_object, run_hash_object),
     "cat-file": (parse_cat_file, run_cat_file),
+    "commit-tree": (parse_commit_tree, run_commit_tree)
 }
 
 
