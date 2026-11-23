@@ -33,7 +33,7 @@ A general syntax for committing a recon is as follows:
 ```Pseudo
 git commit -m "recon [ <item>{, <item>}* ]?"
 
-<item> : [ [option]? <option-name> [for]? ]? [cmd]? <minor-cmd-name>
+<item> : [ [option]? <option-name> [for]? ]? [cmd]? <plumbing-or-porcelain-cmd-name>
 ```
 
 `<item>{, <item>}*`:
