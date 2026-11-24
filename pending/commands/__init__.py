@@ -5,22 +5,24 @@ from pathlib import Path
 from typing import TextIO
 
 from errors.errors import ArgParseError
-from commands.hash_object import (
-    HashObjectArgs,
-    parse_hash_object,
-    run_hash_object,
-)
-from commands.cat_file import parse_cat_file, run_cat_file
-from commands.commit_tree import parse_commit_tree, run_commit_tree
+from commands.hash_object    import parse_hash_object,    run_hash_object
+from commands.cat_file       import parse_cat_file,       run_cat_file
+from commands.commit_tree    import parse_commit_tree,    run_commit_tree
+from commands.update_index   import parse_update_index,   run_update_index
 
-from object.object_store import DiskObjectStore
-from vcs.find_vcs_dir import find_vcs_dir
+from index.index_store    import DiskIndexStore
+from object.blob_writer   import ObjectStoreBlobWriter
+from object.object_store  import DiskObjectStore
+from vcs.find_vcs_dir     import find_vcs_dir
+from vcs.update_index_context import UpdateIndexContext
+from worktree.reader      import LocalWorkTreeReader
 
 
 _REGISTRY = {
-    "hash-object": (parse_hash_object, run_hash_object),
-    "cat-file": (parse_cat_file, run_cat_file),
-    "commit-tree": (parse_commit_tree, run_commit_tree)
+    "hash-object":  (parse_hash_object,  run_hash_object,  "objects"),
+    "cat-file":     (parse_cat_file,     run_cat_file,     "objects"),
+    "commit-tree":  (parse_commit_tree,  run_commit_tree,  "objects"),
+    "update-index": (parse_update_index, run_update_index, "update_index"),
 }
 
 
@@ -35,7 +37,7 @@ def dispatch(
         print(f"dispatch: unknown command: {name}", file=err)
         return 1
 
-    parse, run = _REGISTRY[name]
+    parse, run, dep_kind = _REGISTRY[name]
 
     try:
         args = parse(argv)
@@ -43,11 +45,21 @@ def dispatch(
         print(f"dispatch: {e}", file=err)
         return 1
 
-    vcs = find_vcs_dir(Path.cwd())
-    if vcs is None:
+    vcs_dir = find_vcs_dir(Path.cwd())
+    if vcs_dir is None:
         print("dispatch: not a vcs repository (or any parent up to /)", file=err)
         return 1
 
-    store = DiskObjectStore(vcs / "objects")
-    return run(args, store, stdin, out, err)
+    objects = DiskObjectStore(vcs_dir / "objects")
+
+    if dep_kind == "objects":
+        return run(args, objects, stdin, out, err)
+
+    # dep_kind == "update_index"
+    ctx = UpdateIndexContext(
+        index    = DiskIndexStore(vcs_dir),
+        blobs    = ObjectStoreBlobWriter(objects),
+        worktree = LocalWorkTreeReader(vcs_dir.parent),
+    )
+    return run(args, ctx, stdin, out, err)
 

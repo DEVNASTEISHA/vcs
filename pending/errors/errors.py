@@ -33,4 +33,30 @@ class InvalidOidError(Exception):
 class InvalidCommitSignatureError(Exception):
     """Author or commiter fields (env vars) are malformed."""
 
+class IndexCorruptError(Exception):
+    """Index bytes are structurally invalid (magic, version, checksum, truncation)."""
+    def __init__(self, cause: str | Exception) -> None:
+        self.cause = cause
+        super().__init__(f"corrupt index: {cause}")
+
+class IndexEncodeError(Exception):
+    """An IndexEntry cannot be serialized (bad path, oid, or mode)."""
+    def __init__(self, path: str, reason: str) -> None:
+        self.path = path
+        self.reason = reason
+        super().__init__(f"cannot encode index entry {path!r}: {reason}")
+
+class IndexNotFoundError(Exception):
+    """The index file does not exist (fresh repository)."""
+    def __init__(self, path) -> None:
+        self.path = path
+        super().__init__(f"index not found: {path}")
+
+class IndexInfoParseError(Exception):
+    """A --index-info input line is syntactically invalid."""
+    def __init__(self, line: str, reason: str) -> None:
+        self.line = line
+        self.reason = reason
+        super().__init__(f"bad --index-info line ({reason}): {line!r}")
+
 
