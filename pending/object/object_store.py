@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import os
-import tempfile
 import zlib
 from pathlib import Path
 from typing import Protocol
 from collections.abc import Iterator
+from vcs.atomic_write import atomic_write
 
-from object.object_codec import produce_oid, encode_object, decode_object, is_valid_oid
+from object.object_codec import produce_oid, encode_object, is_valid_oid
 
 """ 
 Contract:
@@ -39,25 +38,13 @@ class DiskObjectStore:
         path = self._path(oid)
         if path.is_file():
             return # return if the file exists
-
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix="tmp_obj_")
-
-        try: # Start atomic writing
-            with os.fdopen(fd, "wb") as f:
-                f.write(zlib.compress(store))
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(tmp, path)
-        except BaseException:
-            try:
-                os.unlink(tmp)
-            except FileNotFoundError:
-                pass
-            raise
+        atomic_write(path, zlib.compress(store))
 
     def read(self, oid: str) -> bytes:
-        return zlib.decompress(self._path(oid).read_bytes())
+        try:
+            return zlib.decompress(self._path(oid).read_bytes())
+        except zlib.error as e:
+            raise ValueError(f"object store: corrupt compressed object: {e}") from e
 
     def _path(self, oid: str) -> Path:
         if not is_valid_oid(oid):

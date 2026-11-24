@@ -55,7 +55,7 @@ def _decode_header(header: bytes) -> tuple[str, int]:
 
     try:
         object_type = type_bytes.decode("ascii")
-    except:
+    except UnicodeDecodeError as e:
         raise ValueError("object store: non-ASCII type") from e
 
     if object_type not in SUPPORTED_TYPES:
