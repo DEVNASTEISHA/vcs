@@ -59,4 +59,17 @@ class IndexInfoParseError(Exception):
         self.reason = reason
         super().__init__(f"bad --index-info line ({reason}): {line!r}")
 
+class MissingObjectError(Exception):
+    """An object referenced by the index is absent from the object store."""
+    def __init__(self, oid: str) -> None:
+        self.oid = oid
+        super().__init__(f"missing object: {oid}")
+
+class PathConflictError(Exception):
+    """A path cannot be represented as a tree entry (mode or file/dir clash)."""
+    def __init__(self, path: str, reason: str) -> None:
+        self.path = path
+        self.reason = reason
+        super().__init__(f"path conflict at {path!r}: {reason}")
+
 
