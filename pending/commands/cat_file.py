@@ -13,8 +13,9 @@ from errors.errors import (
 from object.object_codec import SUPPORTED_TYPES
 from object.object_store import ObjectStore
 from object.objects import read_object, resolve_oid
+from object.pretty import get_printer
 
-_FLAG_TO_MODE = {"-t": "type", "-s": "size", "-e": "exists"}
+_FLAG_TO_MODE = {"-t": "type", "-s": "size", "-e": "exists", "-p": "pretty"}
 
 
 @dataclass
@@ -95,6 +96,14 @@ def run_cat_file(args, store, stdin, out, err) -> int:
         return 0
     if args.mode == "size":
         print(obj.size, file=out)
+        return 0
+
+        if args.mode == "pretty":
+        try:
+            get_printer(obj.type).print(obj, out)
+        except ValueError as e:
+            print(f"cat-file: {ObjectCorruptError(obj.oid, e)}", file=err)
+            return 1
         return 0
 
     if obj.type != args.expected_type:

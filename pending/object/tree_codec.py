@@ -10,8 +10,15 @@ from dataclasses import dataclass
 
 from object.object_codec import is_valid_oid
 
-TREE_MODE       = 0o040000
-_ALLOWED_MODES   = frozenset({0o040000, 0o100644, 0o100755, 0o120000})
+TREE_MODE        = 0o040000
+_ALLOWED_MODES   = frozenset({TREE_MODE, 0o100644, 0o100755, 0o120000})
+_MODE_TO_TYPE    = {
+    TREE_MODE:  "tree",
+    0o100644:   "blob",
+    0o100755:   "blob",
+    0o120000:   "blob",
+    0o160000:   "commit",
+}
 _SPACE           = b" "
 _NUL             = b"\x00"
 _OID_LEN         = 20
@@ -44,6 +51,13 @@ def decode_tree(body: bytes) -> list[TreeEntry]:
         entry, pos = _decode_entry(body, pos)
         entries.append(entry)
     return entries
+
+def type_of_mode(mode: int) -> str:
+    """Map a tree-entry mode to its object type. Raises ValueError."""
+    try:
+        return _MODE_TO_TYPE[mode]
+    except KeyError:
+        raise ValueError(f"tree_codec: unknown mode: 0o{mode:o}") from None
 
 
 # ---- sorting --------------------------------------------------------------
