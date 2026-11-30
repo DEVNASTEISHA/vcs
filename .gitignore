@@ -10,7 +10,10 @@ tmp/
 test*.py
 *.test
 test/
+*test*
 
 __pycache__/
 
 *.xml
+
+bin/
