@@ -12,3 +12,5 @@ test*.py
 test/
 
 __pycache__/
+
+*.xml
