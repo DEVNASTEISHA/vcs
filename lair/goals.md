@@ -1,0 +1,48 @@
+### List of Commands to be Implemented
+
+#### 1. `add` (Stage)
+- [x] `hash-object -w`
+- [x] `update-index --add`
+
+#### 2. `un-add` (Unstage)
+- [x] `read-tree`
+- [x] `update-index --force-remove`
+
+#### 3. `commit`
+- [x] `write-tree`
+- [x] `commit-tree`
+- [ ] `update-ref`
+- [x] `cat-file`
+
+#### 4. `reset`
+- [ ] `rev-parse`
+- [ ] `updat-ref`
+- [x] `read-tree`
+- [ ] `checkout-index`
+
+#### 5. `diff`
+- [ ] `diff-files`
+- [ ] `diff-index`
+- [ ] `diff-tree`
+- [x] `update-index --refresh`
+
+#### 6. `log`
+- [ ] `rev-list`
+- [x] `cat-file -p`
+
+#### 7. `status`
+- [x] `update-index --refresh`
+- [ ] `diff-index --quite HEAD`
+- [ ] `diff-files`
+- [ ] `ls-files --others`
+
+---
+### Immediate Goals
+
+- [x] `cat-file -p`
+- [x] `read-tree`
+- [ ] `update-ref`
+- [ ] `rev-parse`
+- [ ] `checkout-index`
+
+---
