@@ -37,7 +37,7 @@
 - [ ] `ls-files --others`
 
 ---
-### Immediate Goals
+### (nasteisha) Immediate Goals
 
 - [x] `cat-file -p`
 - [x] `read-tree`
