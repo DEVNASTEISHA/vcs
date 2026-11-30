@@ -14,6 +14,9 @@ from dataclasses import dataclass
 from worktree.fs_stat import FsStat
 
 
+EMPTY_STAT = FsStat(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+
+
 @dataclass(frozen=True)
 class IndexEntry:
     """
