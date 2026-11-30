@@ -29,7 +29,7 @@ from collections.abc import Iterable
 from typing import Protocol
 
 from index.index import Index
-from index.index_entry import IndexEntry
+from index.index_entry import IndexEntry, EMPTY_STAT
 from index.index_info_parser import DeleteEvent, UpsertEvent, parse_line
 from index.mutations import (
     IndexMutation,
@@ -39,7 +39,6 @@ from index.mutations import (
     UpdateStat,
 )
 from object.blob_writer import BlobWriter
-from worktree.fs_stat import FsStat
 from worktree.reader import WorkTreeReader
 
 
@@ -50,9 +49,6 @@ class MutationSource(Protocol):
 _REGULAR_MODE = 0o100644
 _EXEC_MODE    = 0o100755
 _ANY_EXEC     = 0o111
-
-# Shared frozen placeholder for entries built without a worktree stat.
-_EMPTY_STAT = FsStat(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
 
 # ---- FileArgsSource --------------------------------------------------------
@@ -123,7 +119,7 @@ class IndexInfoSource:
                     path=event.path,
                     oid=event.oid,
                     mode=event.mode,
-                    stat=_EMPTY_STAT,
+                    stat=EMPTY_STAT,
                 ))
             else:  # DeleteEvent
                 yield RemoveEntry(event.path)
