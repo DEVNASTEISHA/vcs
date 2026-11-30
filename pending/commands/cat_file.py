@@ -98,7 +98,7 @@ def run_cat_file(args, store, stdin, out, err) -> int:
         print(obj.size, file=out)
         return 0
 
-        if args.mode == "pretty":
+    if args.mode == "pretty":
         try:
             get_printer(obj.type).print(obj, out)
         except ValueError as e:

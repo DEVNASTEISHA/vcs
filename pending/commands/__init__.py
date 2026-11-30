@@ -10,13 +10,17 @@ from commands.cat_file       import parse_cat_file,       run_cat_file
 from commands.commit_tree    import parse_commit_tree,    run_commit_tree
 from commands.update_index   import parse_update_index,   run_update_index
 from commands.write_tree     import parse_write_tree,     run_write_tree
+from commands.read_tree import parse_read_tree, run_read_tree
 
 from index.index_store    import DiskIndexStore
 from object.blob_writer   import ObjectStoreBlobWriter
 from object.object_store  import DiskObjectStore
+
 from vcs.find_vcs_dir     import find_vcs_dir
 from vcs.update_index_context import UpdateIndexContext
 from vcs.write_tree_context import WriteTreeContext
+from vcs.read_tree_context import ReadTreeContext
+
 from worktree.reader      import LocalWorkTreeReader
 
 
@@ -26,6 +30,7 @@ _REGISTRY = {
     "commit-tree":  (parse_commit_tree,  run_commit_tree,  "objects"),
     "update-index": (parse_update_index, run_update_index, "update_index"),
     "write-tree":   (parse_write_tree,   run_write_tree,   "write_tree"),
+    "read-tree": (parse_read_tree, run_read_tree, "read_tree"),
 }
 
 
@@ -59,6 +64,9 @@ def dispatch(
         return run(args, objects, stdin, out, err)
     elif dep_kind == "write_tree":
         ctx = WriteTreeContext(index=DiskIndexStore(vcs_dir), objects=objects)
+        return run(args, ctx, stdin, out, err)
+    elif dep_kind == "read_tree":
+        ctx = ReadTreeContext(index=DiskIndexStore(vcs_dir), objects=objects)
         return run(args, ctx, stdin, out, err)
 
     # dep_kind == "update_index"

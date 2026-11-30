@@ -12,6 +12,7 @@ from object.object_codec import is_valid_oid
 
 TREE_MODE        = 0o040000
 _ALLOWED_MODES   = frozenset({TREE_MODE, 0o100644, 0o100755, 0o120000})
+_DECODABLE_MODES = _ALLOWED_MODES | {0o160000}
 _MODE_TO_TYPE    = {
     TREE_MODE:  "tree",
     0o100644:   "blob",
@@ -111,7 +112,7 @@ def _decode_entry(body: bytes, pos: int) -> tuple[TreeEntry, int]:
     if any(c not in "01234567" for c in mode_str):
         raise ValueError(f"tree_codec: mode not octal at offset {pos}: {mode_str!r}")
     mode = int(mode_str, 8)
-    if mode not in _ALLOWED_MODES:
+    if mode not in _DECODABLE_MODES:
         raise ValueError(f"tree_codec: unsupported mode at offset {pos}: 0o{mode:o}")
 
     name_start = space + 1
