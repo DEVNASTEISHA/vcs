@@ -11,12 +11,12 @@
 #### 3. `commit`
 - [x] `write-tree`
 - [x] `commit-tree`
-- [ ] `update-ref`
+- [x] `update-ref`
 - [x] `cat-file`
 
 #### 4. `reset`
 - [ ] `rev-parse`
-- [ ] `updat-ref`
+- [x] `updat-ref`
 - [x] `read-tree`
 - [ ] `checkout-index`
 
@@ -41,7 +41,7 @@
 
 - [x] `cat-file -p`
 - [x] `read-tree`
-- [ ] `update-ref`
+- [x] `update-ref`
 - [ ] `rev-parse`
 - [ ] `checkout-index`
 
