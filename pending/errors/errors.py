@@ -72,4 +72,20 @@ class PathConflictError(Exception):
         self.reason = reason
         super().__init__(f"path conflict at {path!r}: {reason}")
 
+class RefGuardMismatchError(Exception):
+    """update-ref: <old-oid> guard did not match current ref value."""
 
+    def __init__(self, ref: str, expected: str, actual: str | None) -> None:
+        self.ref = ref
+        self.expected = expected
+        self.actual = actual
+        actual_s = actual if actual is not None else "absent"
+        super().__init__(f"ref {ref}: expected {expected}, got {actual_s}")
+
+class RefCorruptError(Exception):
+    """A ref file (HEAD or refs/heads/*) is structurally invalid."""
+
+    def __init__(self, ref: str, reason: str) -> None:
+        self.ref = ref
+        self.reason = reason
+        super().__init__(f"corrupt ref {ref}: {reason}")
