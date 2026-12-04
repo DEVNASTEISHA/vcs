@@ -46,3 +46,12 @@
 - [ ] `checkout-index`
 
 ---
+### (Norossan) Immediate Goals
+
+- [ ] `rev-list` (recon + impl)
+- [ ] `diff-files` (recon + impl)
+- [ ] `diff-index` (recon + impl)
+- [ ] `diff-tree` (recon + impl)
+- [ ] `ls-files --others` (recon + impl)
+
+---
