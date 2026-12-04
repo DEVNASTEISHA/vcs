@@ -10,22 +10,25 @@ from commands.cat_file       import parse_cat_file,       run_cat_file
 from commands.commit_tree    import parse_commit_tree,    run_commit_tree
 from commands.update_index   import parse_update_index,   run_update_index
 from commands.write_tree     import parse_write_tree,     run_write_tree
-from commands.read_tree import parse_read_tree, run_read_tree
-from commands.update_ref import parse_update_ref, run_update_ref
+from commands.read_tree      import parse_read_tree,      run_read_tree
+from commands.update_ref     import parse_update_ref,     run_update_ref
+from commands.rev_list       import parse_rev_list,       run_rev_list
 
 from index.index_store    import DiskIndexStore
 from object.blob_writer   import ObjectStoreBlobWriter
+from object.commit_reader import ObjectStoreCommitReader
 from object.object_store  import DiskObjectStore
 
 from refs.branch_ref_store import BranchRefStore
-from refs.head_reader import HEADReader
-from refs.ref_reader import RefReader
-from refs.ref_writer import RefWriter
+from refs.head_reader      import HEADReader
+from refs.ref_reader       import RefReader
+from refs.ref_writer       import RefWriter
 
-from vcs.find_vcs_dir     import find_vcs_dir
+from vcs.find_vcs_dir         import find_vcs_dir
 from vcs.update_index_context import UpdateIndexContext
-from vcs.write_tree_context import WriteTreeContext
-from vcs.read_tree_context import ReadTreeContext
+from vcs.write_tree_context   import WriteTreeContext
+from vcs.read_tree_context    import ReadTreeContext
+from vcs.rev_list_context     import RevListContext
 
 from worktree.reader      import LocalWorkTreeReader
 
@@ -36,8 +39,9 @@ _REGISTRY = {
     "commit-tree":  (parse_commit_tree,  run_commit_tree,  "objects"),
     "update-index": (parse_update_index, run_update_index, "update_index"),
     "write-tree":   (parse_write_tree,   run_write_tree,   "write_tree"),
-    "read-tree": (parse_read_tree, run_read_tree, "read_tree"),
-    "update-ref": (parse_update_ref, run_update_ref, "ref_writer"),
+    "read-tree":    (parse_read_tree,    run_read_tree,    "read_tree"),
+    "update-ref":   (parse_update_ref,   run_update_ref,   "ref_writer"),
+    "rev-list":     (parse_rev_list,     run_rev_list,     "rev_list"),
 }
 
 
@@ -80,6 +84,15 @@ def dispatch(
         reader = RefReader(HEADReader(vcs_dir), branch)
         writer = RefWriter(reader, branch)
         return run(args, writer, stdin, out, err)
+    elif dep_kind == "rev_list":
+        branch = BranchRefStore(vcs_dir)
+        reader = RefReader(HEADReader(vcs_dir), branch)
+        ctx = RevListContext(
+            commits=ObjectStoreCommitReader(objects),
+            objects=objects,
+            refs=reader,
+        )
+        return run(args, ctx, stdin, out, err)
 
     # dep_kind == "update_index"
     ctx = UpdateIndexContext(
@@ -88,4 +101,3 @@ def dispatch(
         worktree = LocalWorkTreeReader(vcs_dir.parent),
     )
     return run(args, ctx, stdin, out, err)
-

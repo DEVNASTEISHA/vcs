@@ -27,7 +27,7 @@
 - [x] `update-index --refresh`
 
 #### 6. `log`
-- [ ] `rev-list`
+- [x] `rev-list`
 - [x] `cat-file -p`
 
 #### 7. `status`
@@ -48,7 +48,7 @@
 ---
 ### (Norossan) Immediate Goals
 
-- [ ] `rev-list` (recon + impl)
+- [x] `rev-list` (recon + impl)
 - [ ] `diff-files` (recon + impl)
 - [ ] `diff-index` (recon + impl)
 - [ ] `diff-tree` (recon + impl)
