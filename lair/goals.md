@@ -42,7 +42,7 @@
 - [x] `cat-file -p`
 - [x] `read-tree`
 - [x] `update-ref`
-- [ ] `rev-parse`
+- [x] `rev-parse`
 - [ ] `checkout-index`
 
 ---
