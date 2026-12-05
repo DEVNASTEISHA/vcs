@@ -89,3 +89,23 @@ class RefCorruptError(Exception):
         self.ref = ref
         self.reason = reason
         super().__init__(f"corrupt ref {ref}: {reason}")
+
+
+class RevisionSyntaxError(Exception):
+    """Revision expression could not be parsed."""
+
+    def __init__(self, expr: str, reason: str) -> None:
+        self.expr = expr
+        self.reason = reason
+        super().__init__(f"bad revision {expr!r}: {reason}")
+
+
+class RevisionResolveError(Exception):
+    """Revision expression parsed but could not be resolved."""
+
+    def __init__(self, expr: str, reason: str) -> None:
+        self.expr = expr
+        self.reason = reason
+        super().__init__(f"cannot resolve {expr!r}: {reason}")
+
+

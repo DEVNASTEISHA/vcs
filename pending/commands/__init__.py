@@ -13,6 +13,7 @@ from commands.write_tree     import parse_write_tree,     run_write_tree
 from commands.read_tree      import parse_read_tree,      run_read_tree
 from commands.update_ref     import parse_update_ref,     run_update_ref
 from commands.rev_list       import parse_rev_list,       run_rev_list
+from commands.rev_parse       import parse_rev_parse,       run_rev_parse
 
 from index.index_store    import DiskIndexStore
 from object.blob_writer   import ObjectStoreBlobWriter
@@ -23,6 +24,8 @@ from refs.branch_ref_store import BranchRefStore
 from refs.head_reader      import HEADReader
 from refs.ref_reader       import RefReader
 from refs.ref_writer       import RefWriter
+
+from revision.resolver        import RevisionResolver
 
 from vcs.find_vcs_dir         import find_vcs_dir
 from vcs.update_index_context import UpdateIndexContext
@@ -42,6 +45,7 @@ _REGISTRY = {
     "read-tree":    (parse_read_tree,    run_read_tree,    "read_tree"),
     "update-ref":   (parse_update_ref,   run_update_ref,   "ref_writer"),
     "rev-list":     (parse_rev_list,     run_rev_list,     "rev_list"),
+    "rev-parse": (parse_rev_parse, run_rev_parse, "rev_parse"),
 }
 
 
@@ -93,6 +97,13 @@ def dispatch(
             refs=reader,
         )
         return run(args, ctx, stdin, out, err)
+    elif dep_kind == "rev_parse":
+        resolver = RevisionResolver(
+            refs    = RefReader(HEADReader(vcs_dir), BranchRefStore(vcs_dir)),
+            objects = objects,
+            commits = ObjectStoreCommitReader(objects),
+        )
+        return run(args, resolver, stdin, out, err)
 
     # dep_kind == "update_index"
     ctx = UpdateIndexContext(

@@ -15,11 +15,7 @@ from typing import Protocol
 
 from object.commit_reader import CommitReader
 from object.object_store import ObjectStore
-
-
-class RefLookup(Protocol):
-    def resolve(self, name: str) -> str | None: ...
-
+from refs.ref_lookup import RefLookup
 
 @dataclass(frozen=True)
 class RevListContext:
