@@ -14,6 +14,7 @@ from index import index_codec
 from index.index_manager import IndexManager
 from index.sources import FileArgsSource, IndexInfoSource, RefreshSource
 from vcs.update_index_context import UpdateIndexContext
+from vcs.cli_paths import iter_stdin_lines, normalize_relative_path
 
 
 # ---- args ------------------------------------------------------------------
@@ -80,7 +81,7 @@ def parse_update_index(argv: list[str]) -> UpdateIndexArgs:
         token = argv[i]
 
         if seen_dashdash:
-            args.paths.append(_normalize_path(token))
+            args.paths.append(normalize_relative_path(token))
             i += 1
             continue
 
@@ -110,13 +111,13 @@ def parse_update_index(argv: list[str]) -> UpdateIndexArgs:
         if token.startswith("-"):
             raise ArgParseError(f"update-index: unknown flag: {token}")
 
-        args.paths.append(_normalize_path(token))
+        args.paths.append(normalize_relative_path(token))
         i += 1
 
     return args
 
 
-def _normalize_path(raw: str) -> str:
+def normalize_relative_path(raw: str) -> str:
     if not raw:
         raise ArgParseError("update-index: empty path")
     if raw.startswith("/"):
@@ -182,9 +183,9 @@ def run_update_index(
 
 def _build_source(args, ctx, stdin):
     if args.index_info:
-        return IndexInfoSource(_iter_stdin_lines(stdin, args.nul))
+        return IndexInfoSource(iter_stdin_lines(stdin, args.nul))
     if args.stdin:
-        paths = [_normalize_path(p) for p in _iter_stdin_lines(stdin, args.nul)]
+        paths = [normalize_relative_path(p) for p in iter_stdin_lines(stdin, args.nul)]
         return FileArgsSource(
             paths, args.add, args.remove, args.force_remove,
             args.chmod, ctx.worktree, ctx.blobs,
@@ -197,7 +198,7 @@ def _build_source(args, ctx, stdin):
     )
 
 
-def _iter_stdin_lines(stdin: TextIO, nul: bool) -> Iterator[str]:
+def iter_stdin_lines(stdin: TextIO, nul: bool) -> Iterator[str]:
     if nul:
         raw = stdin.buffer.read().decode("utf-8", errors="surrogateescape")
         for piece in raw.split("\0"):

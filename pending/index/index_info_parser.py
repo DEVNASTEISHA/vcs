@@ -46,7 +46,7 @@ Event = UpsertEvent | DeleteEvent
 
 
 _BLOB_MODES    = frozenset({0o100644, 0o100755, 0o120000})
-_GITLINK_MODE  = 0o040000
+_GITLINK_MODE  = 0o160000
 _VALID_MODES   = _BLOB_MODES | {_GITLINK_MODE}
 
 
