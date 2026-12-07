@@ -109,3 +109,10 @@ class RevisionResolveError(Exception):
         super().__init__(f"cannot resolve {expr!r}: {reason}")
 
 
+class UnsupportedModeError(Exception):
+    """Index entry's mode cannot be materialized in the worktree (symlink, gitlink)."""
+
+    def __init__(self, path: str, mode: int) -> None:
+        self.path = path
+        self.mode = mode
+        super().__init__(f"cannot check out {path!r}: unsupported mode 0o{mode:o}")

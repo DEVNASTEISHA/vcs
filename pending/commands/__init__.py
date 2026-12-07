@@ -14,6 +14,7 @@ from commands.read_tree      import parse_read_tree,      run_read_tree
 from commands.update_ref     import parse_update_ref,     run_update_ref
 from commands.rev_list       import parse_rev_list,       run_rev_list
 from commands.rev_parse       import parse_rev_parse,       run_rev_parse
+from commands.checkout_index    import parse_checkout_index, run_checkout_index
 
 from index.index_store    import DiskIndexStore
 from object.blob_writer   import ObjectStoreBlobWriter
@@ -32,8 +33,10 @@ from vcs.update_index_context import UpdateIndexContext
 from vcs.write_tree_context   import WriteTreeContext
 from vcs.read_tree_context    import ReadTreeContext
 from vcs.rev_list_context     import RevListContext
+from vcs.checkout_index_context import CheckoutIndexContext
 
 from worktree.reader      import LocalWorkTreeReader
+from worktree.writer            import LocalWorkTreeWriter
 
 
 _REGISTRY = {
@@ -46,6 +49,7 @@ _REGISTRY = {
     "update-ref":   (parse_update_ref,   run_update_ref,   "ref_writer"),
     "rev-list":     (parse_rev_list,     run_rev_list,     "rev_list"),
     "rev-parse": (parse_rev_parse, run_rev_parse, "rev_parse"),
+    "checkout-index": (parse_checkout_index, run_checkout_index, "checkout_index"),
 }
 
 
@@ -104,6 +108,14 @@ def dispatch(
             commits = ObjectStoreCommitReader(objects),
         )
         return run(args, resolver, stdin, out, err)
+
+    elif dep_kind == "checkout_index":
+        ctx = CheckoutIndexContext(
+            index   = DiskIndexStore(vcs_dir),
+            objects = objects,
+            writer  = LocalWorkTreeWriter(vcs_dir.parent),
+        )
+        return run(args, ctx, stdin, out, err)
 
     # dep_kind == "update_index"
     ctx = UpdateIndexContext(
