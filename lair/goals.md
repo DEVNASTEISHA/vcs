@@ -18,7 +18,7 @@
 - [x] `rev-parse`
 - [x] `updat-ref`
 - [x] `read-tree`
-- [ ] `checkout-index`
+- [x] `checkout-index`
 
 #### 5. `diff`
 - [ ] `diff-files`
@@ -43,7 +43,7 @@
 - [x] `read-tree`
 - [x] `update-ref`
 - [x] `rev-parse`
-- [ ] `checkout-index`
+- [x] `checkout-index`
 
 ---
 ### (Norossan) Immediate Goals
