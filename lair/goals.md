@@ -15,7 +15,7 @@
 - [x] `cat-file`
 
 #### 4. `reset`
-- [ ] `rev-parse`
+- [x] `rev-parse`
 - [x] `updat-ref`
 - [x] `read-tree`
 - [ ] `checkout-index`
