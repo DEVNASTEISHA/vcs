@@ -45,6 +45,11 @@
 - [x] `rev-parse`
 - [x] `checkout-index`
 
+- [ ] `add`
+- [ ] `commit`
+- [ ] `restore`
+- [ ] `reset`
+
 ---
 ### (Norossan) Immediate Goals
 
