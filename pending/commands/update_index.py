@@ -48,8 +48,8 @@ class UpdateIndexArgs:
         ]
         if len(active) > 1:
             return f"cannot combine {' with '.join(active)}"
-        if self.paths and active:
-            return f"path arguments cannot be combined with {active[0]}"
+        if self.paths and (self.stdin or self.index_info):
+            return "path arguments cannot be combined with --stdin or --index-info"
         if not (self.paths or active):
             return "nothing to do (no paths, --stdin, --index-info, or --refresh)"
         if self.nul and not (self.stdin or self.index_info):
