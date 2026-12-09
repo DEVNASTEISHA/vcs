@@ -4,38 +4,40 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TextIO
 
-from errors.errors import ArgParseError
-from commands.hash_object    import parse_hash_object,    run_hash_object
-from commands.cat_file       import parse_cat_file,       run_cat_file
-from commands.commit_tree    import parse_commit_tree,    run_commit_tree
-from commands.update_index   import parse_update_index,   run_update_index
-from commands.write_tree     import parse_write_tree,     run_write_tree
-from commands.read_tree      import parse_read_tree,      run_read_tree
-from commands.update_ref     import parse_update_ref,     run_update_ref
-from commands.rev_list       import parse_rev_list,       run_rev_list
-from commands.rev_parse       import parse_rev_parse,       run_rev_parse
+from errors.errors              import ArgParseError
+from commands.hash_object       import parse_hash_object,    run_hash_object
+from commands.cat_file          import parse_cat_file,       run_cat_file
+from commands.commit_tree       import parse_commit_tree,    run_commit_tree
+from commands.update_index      import parse_update_index,   run_update_index
+from commands.write_tree        import parse_write_tree,     run_write_tree
+from commands.read_tree         import parse_read_tree,      run_read_tree
+from commands.update_ref        import parse_update_ref,     run_update_ref
+from commands.rev_list          import parse_rev_list,       run_rev_list
+from commands.rev_parse         import parse_rev_parse,       run_rev_parse
 from commands.checkout_index    import parse_checkout_index, run_checkout_index
+from commands.add               import parse_add, run_add
 
-from index.index_store    import DiskIndexStore
-from object.blob_writer   import ObjectStoreBlobWriter
-from object.commit_reader import ObjectStoreCommitReader
-from object.object_store  import DiskObjectStore
+from index.index_store          import DiskIndexStore
+from object.blob_writer         import ObjectStoreBlobWriter
+from object.commit_reader       import ObjectStoreCommitReader
+from object.object_store        import DiskObjectStore
 
-from refs.branch_ref_store import BranchRefStore
-from refs.head_reader      import HEADReader
-from refs.ref_reader       import RefReader
-from refs.ref_writer       import RefWriter
+from refs.branch_ref_store      import BranchRefStore
+from refs.head_reader           import HEADReader
+from refs.ref_reader            import RefReader
+from refs.ref_writer            import RefWriter
 
-from revision.resolver        import RevisionResolver
+from revision.resolver          import RevisionResolver
 
-from vcs.find_vcs_dir         import find_vcs_dir
-from vcs.update_index_context import UpdateIndexContext
-from vcs.write_tree_context   import WriteTreeContext
-from vcs.read_tree_context    import ReadTreeContext
-from vcs.rev_list_context     import RevListContext
+from vcs.find_vcs_dir           import find_vcs_dir
+from vcs.update_index_context   import UpdateIndexContext
+from vcs.write_tree_context     import WriteTreeContext
+from vcs.read_tree_context      import ReadTreeContext
+from vcs.rev_list_context       import RevListContext
 from vcs.checkout_index_context import CheckoutIndexContext
+from vcs.add_context            import AddContext
 
-from worktree.reader      import LocalWorkTreeReader
+from worktree.reader            import LocalWorkTreeReader
 from worktree.writer            import LocalWorkTreeWriter
 
 
@@ -50,6 +52,7 @@ _REGISTRY = {
     "rev-list":     (parse_rev_list,     run_rev_list,     "rev_list"),
     "rev-parse": (parse_rev_parse, run_rev_parse, "rev_parse"),
     "checkout-index": (parse_checkout_index, run_checkout_index, "checkout_index"),
+    "add": (parse_add, run_add, "add"),
 }
 
 
@@ -114,6 +117,17 @@ def dispatch(
             index   = DiskIndexStore(vcs_dir),
             objects = objects,
             writer  = LocalWorkTreeWriter(vcs_dir.parent),
+        )
+        return run(args, ctx, stdin, out, err)
+
+    elif dep_kind == "add":
+        ctx = AddContext(
+            update_index = UpdateIndexContext(
+                index    = DiskIndexStore(vcs_dir),
+                blobs    = ObjectStoreBlobWriter(objects),
+                worktree = LocalWorkTreeReader(vcs_dir.parent),
+            ),
+            root = vcs_dir.parent,
         )
         return run(args, ctx, stdin, out, err)
 
