@@ -34,7 +34,7 @@
 - [x] `update-index --refresh`
 - [ ] `diff-index --quite HEAD`
 - [ ] `diff-files`
-- [ ] `ls-files --others`
+- [x] `ls-files --others`
 
 ---
 ### (nasteisha) Immediate Goals
@@ -57,6 +57,6 @@
 - [ ] `diff-files` (recon + impl)
 - [ ] `diff-index` (recon + impl)
 - [ ] `diff-tree` (recon + impl)
-- [ ] `ls-files --others` (recon + impl)
+- [x] `ls-files --others` (recon + impl)
 
 ---

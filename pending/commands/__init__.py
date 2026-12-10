@@ -13,9 +13,10 @@ from commands.write_tree        import parse_write_tree,     run_write_tree
 from commands.read_tree         import parse_read_tree,      run_read_tree
 from commands.update_ref        import parse_update_ref,     run_update_ref
 from commands.rev_list          import parse_rev_list,       run_rev_list
-from commands.rev_parse         import parse_rev_parse,       run_rev_parse
+from commands.rev_parse         import parse_rev_parse,      run_rev_parse
 from commands.checkout_index    import parse_checkout_index, run_checkout_index
-from commands.add               import parse_add, run_add
+from commands.add               import parse_add,            run_add
+from commands.ls_files          import parse_ls_files,       run_ls_files
 
 from index.index_store          import DiskIndexStore
 from object.blob_writer         import ObjectStoreBlobWriter
@@ -36,23 +37,26 @@ from vcs.read_tree_context      import ReadTreeContext
 from vcs.rev_list_context       import RevListContext
 from vcs.checkout_index_context import CheckoutIndexContext
 from vcs.add_context            import AddContext
+from vcs.ls_files_context       import LsFilesContext
 
 from worktree.reader            import LocalWorkTreeReader
+from worktree.walker            import LocalWorkTreeWalker
 from worktree.writer            import LocalWorkTreeWriter
 
 
 _REGISTRY = {
-    "hash-object":  (parse_hash_object,  run_hash_object,  "objects"),
-    "cat-file":     (parse_cat_file,     run_cat_file,     "objects"),
-    "commit-tree":  (parse_commit_tree,  run_commit_tree,  "objects"),
-    "update-index": (parse_update_index, run_update_index, "update_index"),
-    "write-tree":   (parse_write_tree,   run_write_tree,   "write_tree"),
-    "read-tree":    (parse_read_tree,    run_read_tree,    "read_tree"),
-    "update-ref":   (parse_update_ref,   run_update_ref,   "ref_writer"),
-    "rev-list":     (parse_rev_list,     run_rev_list,     "rev_list"),
-    "rev-parse": (parse_rev_parse, run_rev_parse, "rev_parse"),
+    "hash-object":    (parse_hash_object,    run_hash_object,    "objects"),
+    "cat-file":       (parse_cat_file,       run_cat_file,       "objects"),
+    "commit-tree":    (parse_commit_tree,    run_commit_tree,    "objects"),
+    "update-index":   (parse_update_index,   run_update_index,   "update_index"),
+    "write-tree":     (parse_write_tree,     run_write_tree,     "write_tree"),
+    "read-tree":      (parse_read_tree,      run_read_tree,      "read_tree"),
+    "update-ref":     (parse_update_ref,     run_update_ref,     "ref_writer"),
+    "rev-list":       (parse_rev_list,       run_rev_list,       "rev_list"),
+    "rev-parse":      (parse_rev_parse,      run_rev_parse,      "rev_parse"),
     "checkout-index": (parse_checkout_index, run_checkout_index, "checkout_index"),
-    "add": (parse_add, run_add, "add"),
+    "add":            (parse_add,            run_add,            "add"),
+    "ls-files":       (parse_ls_files,       run_ls_files,       "ls_files"),
 }
 
 
@@ -128,6 +132,13 @@ def dispatch(
                 worktree = LocalWorkTreeReader(vcs_dir.parent),
             ),
             root = vcs_dir.parent,
+        )
+        return run(args, ctx, stdin, out, err)
+
+    elif dep_kind == "ls_files":
+        ctx = LsFilesContext(
+            index  = DiskIndexStore(vcs_dir),
+            walker = LocalWorkTreeWalker(vcs_dir.parent),
         )
         return run(args, ctx, stdin, out, err)
 
