@@ -17,6 +17,7 @@ from commands.rev_parse         import parse_rev_parse,      run_rev_parse
 from commands.checkout_index    import parse_checkout_index, run_checkout_index
 from commands.add               import parse_add,            run_add
 from commands.ls_files          import parse_ls_files,       run_ls_files
+from commands.diff_files        import parse_diff_files,     run_diff_files
 
 from index.index_store          import DiskIndexStore
 from object.blob_writer         import ObjectStoreBlobWriter
@@ -38,6 +39,7 @@ from vcs.rev_list_context       import RevListContext
 from vcs.checkout_index_context import CheckoutIndexContext
 from vcs.add_context            import AddContext
 from vcs.ls_files_context       import LsFilesContext
+from vcs.diff_files_context     import DiffFilesContext
 
 from worktree.reader            import LocalWorkTreeReader
 from worktree.walker            import LocalWorkTreeWalker
@@ -57,6 +59,7 @@ _REGISTRY = {
     "checkout-index": (parse_checkout_index, run_checkout_index, "checkout_index"),
     "add":            (parse_add,            run_add,            "add"),
     "ls-files":       (parse_ls_files,       run_ls_files,       "ls_files"),
+    "diff-files":     (parse_diff_files,     run_diff_files,     "diff_files"),
 }
 
 
@@ -139,6 +142,14 @@ def dispatch(
         ctx = LsFilesContext(
             index  = DiskIndexStore(vcs_dir),
             walker = LocalWorkTreeWalker(vcs_dir.parent),
+        )
+        return run(args, ctx, stdin, out, err)
+
+    elif dep_kind == "diff_files":
+        ctx = DiffFilesContext(
+            index    = DiskIndexStore(vcs_dir),
+            objects  = objects,
+            worktree = LocalWorkTreeReader(vcs_dir.parent),
         )
         return run(args, ctx, stdin, out, err)
 
