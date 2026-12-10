@@ -18,6 +18,7 @@ from commands.checkout_index    import parse_checkout_index, run_checkout_index
 from commands.add               import parse_add,            run_add
 from commands.ls_files          import parse_ls_files,       run_ls_files
 from commands.diff_files        import parse_diff_files,     run_diff_files
+from commands.diff_index        import parse_diff_index,     run_diff_index
 
 from index.index_store          import DiskIndexStore
 from object.blob_writer         import ObjectStoreBlobWriter
@@ -40,6 +41,7 @@ from vcs.checkout_index_context import CheckoutIndexContext
 from vcs.add_context            import AddContext
 from vcs.ls_files_context       import LsFilesContext
 from vcs.diff_files_context     import DiffFilesContext
+from vcs.diff_index_context     import DiffIndexContext
 
 from worktree.reader            import LocalWorkTreeReader
 from worktree.walker            import LocalWorkTreeWalker
@@ -60,6 +62,7 @@ _REGISTRY = {
     "add":            (parse_add,            run_add,            "add"),
     "ls-files":       (parse_ls_files,       run_ls_files,       "ls_files"),
     "diff-files":     (parse_diff_files,     run_diff_files,     "diff_files"),
+    "diff-index":     (parse_diff_index,     run_diff_index,     "diff_index"),
 }
 
 
@@ -149,6 +152,22 @@ def dispatch(
         ctx = DiffFilesContext(
             index    = DiskIndexStore(vcs_dir),
             objects  = objects,
+            worktree = LocalWorkTreeReader(vcs_dir.parent),
+        )
+        return run(args, ctx, stdin, out, err)
+
+    elif dep_kind == "diff_index":
+        commits = ObjectStoreCommitReader(objects)
+        resolver = RevisionResolver(
+            refs    = RefReader(HEADReader(vcs_dir), BranchRefStore(vcs_dir)),
+            objects = objects,
+            commits = commits,
+        )
+        ctx = DiffIndexContext(
+            index    = DiskIndexStore(vcs_dir),
+            objects  = objects,
+            commits  = commits,
+            resolver = resolver,
             worktree = LocalWorkTreeReader(vcs_dir.parent),
         )
         return run(args, ctx, stdin, out, err)
