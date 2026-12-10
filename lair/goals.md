@@ -21,7 +21,7 @@
 - [x] `checkout-index`
 
 #### 5. `diff`
-- [ ] `diff-files`
+- [x] `diff-files`
 - [ ] `diff-index`
 - [ ] `diff-tree`
 - [x] `update-index --refresh`
@@ -33,8 +33,8 @@
 #### 7. `status`
 - [x] `update-index --refresh`
 - [ ] `diff-index --quite HEAD`
-- [ ] `diff-files`
-- [ ] `ls-files --others`
+- [x] `diff-files`
+- [x] `ls-files --others`
 
 ---
 ### (nasteisha) Immediate Goals
@@ -54,9 +54,9 @@
 ### (Norossan) Immediate Goals
 
 - [x] `rev-list` (recon + impl)
-- [ ] `diff-files` (recon + impl)
+- [x] `diff-files` (recon + impl)
 - [ ] `diff-index` (recon + impl)
 - [ ] `diff-tree` (recon + impl)
-- [ ] `ls-files --others` (recon + impl)
+- [x] `ls-files --others` (recon + impl)
 
 ---
