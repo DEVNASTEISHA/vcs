@@ -22,8 +22,8 @@
 
 #### 5. `diff`
 - [x] `diff-files`
-- [ ] `diff-index`
-- [ ] `diff-tree`
+- [x] `diff-index`
+- [x] `diff-tree`
 - [x] `update-index --refresh`
 
 #### 6. `log`
@@ -32,7 +32,7 @@
 
 #### 7. `status`
 - [x] `update-index --refresh`
-- [ ] `diff-index --quite HEAD`
+- [x] `diff-index --quite HEAD`
 - [x] `diff-files`
 - [x] `ls-files --others`
 
@@ -55,8 +55,8 @@
 
 - [x] `rev-list` (recon + impl)
 - [x] `diff-files` (recon + impl)
-- [ ] `diff-index` (recon + impl)
-- [ ] `diff-tree` (recon + impl)
+- [x] `diff-index` (recon + impl)
+- [x] `diff-tree` (recon + impl)
 - [x] `ls-files --others` (recon + impl)
 
 ---
