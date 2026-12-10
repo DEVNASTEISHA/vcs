@@ -19,6 +19,7 @@ from commands.add               import parse_add,            run_add
 from commands.ls_files          import parse_ls_files,       run_ls_files
 from commands.diff_files        import parse_diff_files,     run_diff_files
 from commands.diff_index        import parse_diff_index,     run_diff_index
+from commands.diff_tree         import parse_diff_tree,      run_diff_tree
 
 from index.index_store          import DiskIndexStore
 from object.blob_writer         import ObjectStoreBlobWriter
@@ -42,6 +43,7 @@ from vcs.add_context            import AddContext
 from vcs.ls_files_context       import LsFilesContext
 from vcs.diff_files_context     import DiffFilesContext
 from vcs.diff_index_context     import DiffIndexContext
+from vcs.diff_tree_context      import DiffTreeContext
 
 from worktree.reader            import LocalWorkTreeReader
 from worktree.walker            import LocalWorkTreeWalker
@@ -63,6 +65,7 @@ _REGISTRY = {
     "ls-files":       (parse_ls_files,       run_ls_files,       "ls_files"),
     "diff-files":     (parse_diff_files,     run_diff_files,     "diff_files"),
     "diff-index":     (parse_diff_index,     run_diff_index,     "diff_index"),
+    "diff-tree":      (parse_diff_tree,      run_diff_tree,      "diff_tree"),
 }
 
 
@@ -169,6 +172,20 @@ def dispatch(
             commits  = commits,
             resolver = resolver,
             worktree = LocalWorkTreeReader(vcs_dir.parent),
+        )
+        return run(args, ctx, stdin, out, err)
+
+    elif dep_kind == "diff_tree":
+        commits = ObjectStoreCommitReader(objects)
+        resolver = RevisionResolver(
+            refs    = RefReader(HEADReader(vcs_dir), BranchRefStore(vcs_dir)),
+            objects = objects,
+            commits = commits,
+        )
+        ctx = DiffTreeContext(
+            objects  = objects,
+            commits  = commits,
+            resolver = resolver,
         )
         return run(args, ctx, stdin, out, err)
 
