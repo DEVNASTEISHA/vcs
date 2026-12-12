@@ -11,8 +11,8 @@ from errors.errors import (
     ObjectCorruptError,
     ObjectNotFoundError,
 )
-from object.commit_format import encode_commit, load_signature
-from object.object_store import ObjectStore, hash_and_maybe_store
+from object.commit_writer import hash_and_store_commit
+from object.object_store import ObjectStore
 from object.objects import read_object, resolve_oid
 
 
@@ -120,16 +120,12 @@ def run_commit_tree(
             return 1
         parent_oids.append(p_oid)
 
+    message = _compose_message(args.messages, stdin)
     try:
-        author = load_signature("author")
-        committer = load_signature("committer")
+        oid = hash_and_store_commit(tree_oid, parent_oids, message, store)
     except InvalidCommitSignatureError as e:
         print(f"commit-tree: {e}", file=err)
         return 1
-
-    message = _compose_message(args.messages, stdin)
-    body = encode_commit(tree_oid, parent_oids, author, committer, message)
-    oid = hash_and_maybe_store(body, "commit", write=True, object_store=store)
     print(oid, file=out)
     return 0
 

@@ -116,3 +116,20 @@ class UnsupportedModeError(Exception):
         self.path = path
         self.mode = mode
         super().__init__(f"cannot check out {path!r}: unsupported mode 0o{mode:o}")
+
+class NothingToCommitError(Exception):
+    """Refused because the staged tree equals HEAD's tree (or the empty tree for unborn HEAD)."""
+
+    def __init__(self, reason: str = "nothing to commit, working tree clean") -> None:
+        self.reason = reason
+        super().__init__(reason)
+
+
+class EmptyCommitMessageError(Exception):
+    """Refused because the composed commit message was empty after cleanup."""
+
+    def __init__(self, reason: str = "empty commit message") -> None:
+        self.reason = reason
+        super().__init__(reason)
+
+

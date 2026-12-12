@@ -20,6 +20,7 @@ from commands.ls_files          import parse_ls_files,       run_ls_files
 from commands.diff_files        import parse_diff_files,     run_diff_files
 from commands.diff_index        import parse_diff_index,     run_diff_index
 from commands.diff_tree         import parse_diff_tree,      run_diff_tree
+from commands.commit            import parse_commit,         run_commit
 
 from index.index_store          import DiskIndexStore
 from object.blob_writer         import ObjectStoreBlobWriter
@@ -44,6 +45,7 @@ from vcs.ls_files_context       import LsFilesContext
 from vcs.diff_files_context     import DiffFilesContext
 from vcs.diff_index_context     import DiffIndexContext
 from vcs.diff_tree_context      import DiffTreeContext
+from vcs.commit_context         import CommitContext
 
 from worktree.reader            import LocalWorkTreeReader
 from worktree.walker            import LocalWorkTreeWalker
@@ -66,6 +68,7 @@ _REGISTRY = {
     "diff-files":     (parse_diff_files,     run_diff_files,     "diff_files"),
     "diff-index":     (parse_diff_index,     run_diff_index,     "diff_index"),
     "diff-tree":      (parse_diff_tree,      run_diff_tree,      "diff_tree"),
+    "commit": (parse_commit, run_commit, "commit"),
 }
 
 
@@ -186,6 +189,18 @@ def dispatch(
             objects  = objects,
             commits  = commits,
             resolver = resolver,
+        )
+        return run(args, ctx, stdin, out, err)
+
+    elif dep_kind == "commit":
+        branch = BranchRefStore(vcs_dir)
+        ref_reader = RefReader(HEADReader(vcs_dir), branch)
+        ctx = CommitContext(
+            index       = DiskIndexStore(vcs_dir),
+            objects     = objects,
+            refs        = ref_reader,
+            refs_writer = RefWriter(ref_reader, branch),
+            commits     = ObjectStoreCommitReader(objects),
         )
         return run(args, ctx, stdin, out, err)
 
