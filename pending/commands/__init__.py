@@ -22,6 +22,7 @@ from commands.diff_index        import parse_diff_index,     run_diff_index
 from commands.diff_tree         import parse_diff_tree,      run_diff_tree
 from commands.commit            import parse_commit,         run_commit
 from commands.reset             import parse_reset,          run_reset
+from commands.restore           import parse_restore,        run_restore
 
 from index.index_store          import DiskIndexStore
 from object.blob_writer         import ObjectStoreBlobWriter
@@ -48,6 +49,7 @@ from vcs.diff_index_context     import DiffIndexContext
 from vcs.diff_tree_context      import DiffTreeContext
 from vcs.commit_context         import CommitContext
 from vcs.reset_context          import ResetContext
+from vcs.restore_context        import RestoreContext
 
 from worktree.reader            import LocalWorkTreeReader
 from worktree.walker            import LocalWorkTreeWalker
@@ -72,6 +74,7 @@ _REGISTRY = {
     "diff-tree":      (parse_diff_tree,      run_diff_tree,      "diff_tree"),
     "commit":         (parse_commit,         run_commit,         "commit"),
     "reset":          (parse_reset,          run_reset,          "reset"),
+    "restore":        (parse_restore,        run_restore,        "restore"),
 }
 
 
@@ -222,6 +225,20 @@ def dispatch(
                 objects = objects,
                 commits = ObjectStoreCommitReader(objects),
             ),
+        )
+        return run(args, ctx, stdin, out, err)
+
+    elif dep_kind == "restore":
+        ctx = RestoreContext(
+            index    = DiskIndexStore(vcs_dir),
+            objects  = objects,
+            commits  = ObjectStoreCommitReader(objects),
+            resolver = RevisionResolver(
+                refs    = RefReader(HEADReader(vcs_dir), BranchRefStore(vcs_dir)),
+                objects = objects,
+                commits = ObjectStoreCommitReader(objects),
+            ),
+            writer   = LocalWorkTreeWriter(vcs_dir.parent),
         )
         return run(args, ctx, stdin, out, err)
 
