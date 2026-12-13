@@ -174,7 +174,7 @@ def _run_paths(args: ResetArgs, ctx: ResetContext, err: TextIO) -> int:
 
     if args.pathspec_from_file:
         try:
-            pathspecs = read_pathspecs_from_file(args.pathspec_from_file)
+            pathspecs = read_pathspecs_from_file(args.pathspec_from_file, "reset")
         except (OSError, ArgParseError) as e:
             print(f"reset: {e}", file=err)
             return 1

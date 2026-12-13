@@ -11,6 +11,7 @@ from index.index_manager import IndexManager
 from vcs.add_context import AddContext
 from vcs.cli_paths import normalize_relative_path
 from worktree.walker import LocalWorkTreeWalker, WalkEntry
+from vcs.pathspec import normalize_pathspec, read_pathspecs_from_file
 
 
 _FORBIDDEN = frozenset({
@@ -43,6 +44,7 @@ class AddArgs:
     refresh:   bool = False
     chmod:     bool | None = None
     pathspecs: list[str] = field(default_factory=list)
+    pathspec_from_file: str | None = None
 
     def validate(self) -> str | None:
         modes = [("--all", self.all), ("--no-all", self.no_all), ("-u", self.update)]
@@ -53,80 +55,95 @@ class AddArgs:
             return "--refresh cannot be combined with --all/--no-all/-u"
         if self.refresh and self.chmod is not None:
             return "--refresh cannot be combined with --chmod"
-        if not (self.pathspecs or self.all or self.no_all or self.update or self.refresh):
+        if self.pathspec_from_file and self.pathspecs:
+            return "--pathspec-from-file cannot be combined with positional pathspecs"
+        if not (
+            self.pathspecs or self.pathspec_from_file
+            or self.all or self.no_all or self.update or self.refresh
+        ):
             return "nothing specified, nothing added"
-        return None
         return None
 
 
 def parse_add(argv: list[str]) -> AddArgs:
     args = AddArgs()
     seen_dashdash = False
+    i = 0
+    while i < len(argv):
+        token = argv[i]
 
-    for token in argv:
         if seen_dashdash:
-            args.pathspecs.append(_normalize_pathspec(token))
+            args.pathspecs.append(normalize_pathspec(token, "add"))
+            i += 1
             continue
+
         if token == "--":
             seen_dashdash = True
+            i += 1
             continue
+
         if token in _FORBIDDEN:
             raise ArgParseError(f"add: unsupported flag: {token}")
         if token in _DEFERRED:
             raise ArgParseError(f"add: not implemented: {token}")
-        if token.startswith("--pathspec-from-file"):
-            raise ArgParseError(f"add: not implemented: --pathspec-from-file")
+
+        if token == "--pathspec-from-file":
+            if i + 1 >= len(argv):
+                raise ArgParseError("add: --pathspec-from-file requires a value")
+            args.pathspec_from_file = argv[i + 1]
+            i += 2
+            continue
+        if token.startswith("--pathspec-from-file="):
+            args.pathspec_from_file = token[len("--pathspec-from-file="):]
+            i += 1
+            continue
+
         if token in ("-A", "--all", "--no-ignore-removal"):
             args.all = True
-            continue
-        if token in ("--no-all", "--ignore-removal"):
+        elif token in ("--no-all", "--ignore-removal"):
             args.no_all = True
-            continue
-        if token in ("-u", "--update"):
+        elif token in ("-u", "--update"):
             args.update = True
-            continue
-        if token in ("-v", "--verbose"):
+        elif token in ("-v", "--verbose"):
             args.verbose = True
-            continue
-        if token == "--refresh":
+        elif token == "--refresh":
             args.refresh = True
-            continue
-        if token == "--chmod=+x":
+        elif token == "--chmod=+x":
             args.chmod = True
-            continue
-        if token == "--chmod=-x":
+        elif token == "--chmod=-x":
             args.chmod = False
-            continue
-        if token.startswith("--chmod="):
+        elif token.startswith("--chmod="):
             raise ArgParseError(f"add: bad --chmod value: {token}")
-        if token.startswith("-") and token != "-":
+        elif token.startswith("-") and token != "-":
             raise ArgParseError(f"add: unknown flag: {token}")
-        args.pathspecs.append(_normalize_pathspec(token))
+        else:
+            args.pathspecs.append(normalize_pathspec(token, "add"))
+        i += 1
 
     return args
 
 
-def _normalize_pathspec(raw: str) -> str:
-    if any(c in raw for c in "*?["):
-        raise ArgParseError(f"add: glob patterns not supported: {raw!r}")
-    if raw in (".", "./"):
-        return "."
-    return normalize_relative_path(raw)
-
-
 # ---- run -------------------------------------------------------------------
 
-def run_add(
-    args: AddArgs,
-    ctx: AddContext,
-    stdin: TextIO,
-    out: TextIO,
-    err: TextIO,
-) -> int:
+def run_add(args, ctx, stdin, out, err) -> int:
     error = args.validate()
     if error:
         print(f"add: {error}", file=err)
         return 1
+
+    if args.pathspec_from_file:
+        stdin_for_paths = stdin if args.pathspec_from_file == "-" else None
+        try:
+            args.pathspecs = read_pathspecs_from_file(
+                args.pathspec_from_file, "add", stdin_for_paths,
+            )
+        except (OSError, ArgParseError) as e:
+            print(f"add: {e}", file=err)
+            return 1
+        if not args.pathspecs:
+            print("add: no pathspec was given", file=err)
+            return 1
+
     if args.refresh:
         return _run_refresh(args, ctx, stdin, out, err)
     return _run_files(args, ctx, stdin, out, err)

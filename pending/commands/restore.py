@@ -201,7 +201,7 @@ def run_restore(
 
     if args.pathspec_from_file:
         try:
-            pathspecs = read_pathspecs_from_file(args.pathspec_from_file)
+            pathspecs = read_pathspecs_from_file(args.pathspec_from_file, "restore")
         except (OSError, ArgParseError) as e:
             print(f"restore: {e}", file=err)
             return 1

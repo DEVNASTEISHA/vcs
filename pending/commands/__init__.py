@@ -202,11 +202,16 @@ def dispatch(
         branch = BranchRefStore(vcs_dir)
         ref_reader = RefReader(HEADReader(vcs_dir), branch)
         ctx = CommitContext(
-            index       = DiskIndexStore(vcs_dir),
+            update_index = UpdateIndexContext(
+                index    = DiskIndexStore(vcs_dir),
+                blobs    = ObjectStoreBlobWriter(objects),
+                worktree = LocalWorkTreeReader(vcs_dir.parent),
+            ),
             objects     = objects,
             refs        = ref_reader,
             refs_writer = RefWriter(ref_reader, branch),
             commits     = ObjectStoreCommitReader(objects),
+            root        = vcs_dir.parent,
         )
         return run(args, ctx, stdin, out, err)
 
