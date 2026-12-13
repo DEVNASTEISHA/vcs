@@ -30,6 +30,7 @@ from vcs.checkout_index_context import CheckoutIndexContext
 from vcs.cli_paths import normalize_relative_path
 from vcs.read_tree_context import ReadTreeContext
 from vcs.reset_context import ResetContext
+from vcs.pathspec import matches_path, read_pathspecs_from_file
 
 
 _MODES = {"--soft": "soft", "--mixed": "mixed", "--hard": "hard"}
@@ -140,33 +141,6 @@ def run_reset(
     return _run_commit(args, ctx, err)
 
 
-# ---- path mode -------------------------------------------------------------
-
-def _matches(path: str, pathspecs: list[str]) -> bool:
-    for spec in pathspecs:
-        if path == spec or path.startswith(spec + "/"):
-            return True
-    return False
-
-
-def _read_pathspecs_from_file(path: str, err: TextIO) -> list[str] | None:
-    try:
-        raw = Path(path).read_text()
-    except OSError as e:
-        print(f"reset: {e}", file=err)
-        return None
-    specs: list[str] = []
-    for line in raw.split("\n"):
-        if not line:
-            continue
-        try:
-            specs.append(normalize_relative_path(line))
-        except ArgParseError as e:
-            print(f"reset: {e}", file=err)
-            return None
-    return specs
-
-
 def _run_paths(args: ResetArgs, ctx: ResetContext, err: TextIO) -> int:
     target_rev = args.commit or "HEAD"
 
@@ -199,8 +173,10 @@ def _run_paths(args: ResetArgs, ctx: ResetContext, err: TextIO) -> int:
         return 1
 
     if args.pathspec_from_file:
-        pathspecs = _read_pathspecs_from_file(args.pathspec_from_file, err)
-        if pathspecs is None:
+        try:
+            pathspecs = read_pathspecs_from_file(args.pathspec_from_file)
+        except (OSError, ArgParseError) as e:
+            print(f"reset: {e}", file=err)
             return 1
     else:
         pathspecs = list(args.pathspecs)
@@ -210,11 +186,11 @@ def _run_paths(args: ResetArgs, ctx: ResetContext, err: TextIO) -> int:
         return 1
 
     for path, entry in target_entries.items():
-        if _matches(path, pathspecs):
+        if matches_path(path, pathspecs):
             old_idx.add(entry)
 
     for entry in old_idx.entries():
-        if _matches(entry.path, pathspecs) and entry.path not in target_entries:
+        if matches_path(entry.path, pathspecs) and entry.path not in target_entries:
             old_idx.remove(entry.path)
 
     try:
