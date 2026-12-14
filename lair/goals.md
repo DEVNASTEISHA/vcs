@@ -39,24 +39,42 @@
 ---
 ### (nasteisha) Immediate Goals
 
+plumbing:
 - [x] `cat-file -p`
 - [x] `read-tree`
 - [x] `update-ref`
 - [x] `rev-parse`
 - [x] `checkout-index`
 
+porcelain:
 - [x] `add`
 - [x] `commit`
 - [x] `restore`
 - [x] `reset`
 
+concluding things up:
+- [ ] prepare shell scripts for the given commands
+- [ ] document both porcelain and plumbing commands
+	- [ ] documentation includes (explains) infrastructures
+
 ---
 ### (Norossan) Immediate Goals
 
+plumbing:
 - [x] `rev-list` (recon + impl)
 - [x] `diff-files` (recon + impl)
 - [x] `diff-index` (recon + impl)
 - [x] `diff-tree` (recon + impl)
 - [x] `ls-files --others` (recon + impl)
+
+porcelain:
+- [ ] `diff`
+- [ ] `log`
+- [ ] `status`
+
+concluding things up:
+- [ ] prepare shell scripts for the given commands
+- [ ] document both porcelain and plumbing commands
+	- [ ] documentation includes (explains) infrastructures
 
 ---
