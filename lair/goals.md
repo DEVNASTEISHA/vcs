@@ -53,7 +53,7 @@ porcelain:
 - [x] `reset`
 
 concluding things up:
-- [ ] prepare shell scripts for the given commands
+- [x] prepare shell scripts for the given commands
 - [ ] document both porcelain and plumbing commands
 	- [ ] documentation includes (explains) infrastructures
 
@@ -73,7 +73,10 @@ porcelain:
 - [ ] `status`
 
 concluding things up:
-- [ ] prepare shell scripts for the given commands
+- [x] prepare shell scripts for the given commands
+	- (nasteisha) The `pending/vcs/` contains the contexts which makes the vcs directory usable as the shell script for the given commands.
+	- (nasteisha) You just have to put `diff, log, status` contents there as well.
+	- (nasteisha) I will also leave you bin folder along with a script called `vcs`. That is the wrapper.
 - [ ] document both porcelain and plumbing commands
 	- [ ] documentation includes (explains) infrastructures
 

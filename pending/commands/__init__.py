@@ -23,6 +23,7 @@ from commands.diff_tree         import parse_diff_tree,      run_diff_tree
 from commands.commit            import parse_commit,         run_commit
 from commands.reset             import parse_reset,          run_reset
 from commands.restore           import parse_restore,        run_restore
+from commands.init              import parse_init,           run_init
 
 from index.index_store          import DiskIndexStore
 from object.blob_writer         import ObjectStoreBlobWriter
@@ -75,6 +76,7 @@ _REGISTRY = {
     "commit":         (parse_commit,         run_commit,         "commit"),
     "reset":          (parse_reset,          run_reset,          "reset"),
     "restore":        (parse_restore,        run_restore,        "restore"),
+    "init":           (parse_init,           run_init,           "init"),
 }
 
 
@@ -96,6 +98,9 @@ def dispatch(
     except ArgParseError as e:
         print(f"dispatch: {e}", file=err)
         return 1
+
+    if dep_kind == "init":
+        return run(args, Path.cwd(), stdin, out, err)
 
     vcs_dir = find_vcs_dir(Path.cwd())
     if vcs_dir is None:
