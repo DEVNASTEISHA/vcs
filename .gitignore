@@ -16,5 +16,5 @@ __pycache__/
 
 *.xml
 
-bin/*
-!bin/vcs
+**/bin/*
+!**/bin/vcs
