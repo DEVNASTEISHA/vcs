@@ -68,9 +68,9 @@ plumbing:
 - [x] `ls-files --others` (recon + impl)
 
 porcelain:
-- [ ] `diff`
-- [ ] `log`
-- [ ] `status`
+- [x] `diff`
+- [x] `log`
+- [x] `status`
 
 concluding things up:
 - [x] prepare shell scripts for the given commands
