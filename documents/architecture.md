@@ -30,21 +30,79 @@ From the SOLID, three principles were seriously followed: SRP, and DIP. To brief
   *For the commands that are part of the Git suit, the responsibilities and purposes were already established and we decided not to alter them*.
   *For the first-layer (infrastructure) the SRP is sensibly traceable*.
 
+You can see how everything is built [[architecture.canvas|here]].
+
+---
+## Porcelain Commands
+
+We have selected the following commands:
+
+1. **`vcs init`**:
+   *Which initializes the `.vcs` repository in the current directory*.
+2. **`vcs add <spec>`**:
+   *Which updates the index file according to the specification given after the command*.
+3. **`vcs commit <spec>`**:
+   *Which reads the index, and after a few certain steps makes a `commit` object according to the given specification*.
+4. **`vcs reset <spec>`**:
+   *Which walks over the commit objects and allows version controlling*.
+5. **`vcs restore <spec>`**:
+   *Which restores the contents from the given index to the working directory*.
+6. **`vcs status`**:
+   ==🔴Blank==
+7. **`vcs log <spec>`**:
+   ==🔴Blank==
+8. **`vcs diff <spec>`**:
+   ==🔴Blank==
+
+Here below I introduce the mechanisms in abstraction:
+
+##### `vcs add <spec>`
+
 
 
 ---
-## Below Plumbing
+##### `vcs commit <spec>`
 
-### The Buckets
 
----
-## Plumbing
-
-From the plumbing commands available at 
 
 ---
-## Porcelain
+##### `vcs reset <spec>`
 
 
+
+---
+##### `vcs restore <spec>`
+
+
+
+---
+##### `vcs status`
+
+
+
+---
+##### `vcs log <spec>`
+
+
+
+---
+##### `vcs diff <spec>`
+
+
+
+---
+## Plumbings In Use
+
+%%
+Describe every plumbing in abstraction. Including the required main infrastructures.
+The required main infrastructures should be mentioned for establishing the fundamentals of the next header which is about "Necessary Infrastructures".
+%%
+
+---
+## Necessary Infrastructures
+
+%%
+Select a few most necessary infrastructure including from within every plumbing command.
+%%
 
 ---
