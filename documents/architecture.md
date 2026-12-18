@@ -1,0 +1,50 @@
+## Abstract
+
+The architecture of the project follows
+- **a top-down design**,
+	1. *The porcelain commands are researched first, and the combination of the commands are carefully selected so that in the end, with the selected porcelains, a baseline local version controlling could be possible*.
+	2. *Then the underlying plumbings were researched, including the general mechanisms and the technical workflow of those plumbings, in addition to what purpose they serve*.
+	3. *Later on, the use-cases were established which we refer to them as __Recons__.
+	4. *Through these use-cases, we got capable of* <u><I>deriving</I></u> *essential infrastructres and later categorized them as __Buckets__*.
+	5. *Through the concept of bucket were we able to adopt SOLID in the design*.
+- **with a bottom-up implementation**.
+	1. *The infrastructures, use-cases, and necessary design-relevant requirements were established on the paper. All we had to do was to bring them into reality. So the infrastructue was developed* <u><I>per pumbing-command</I></u>.
+	2. *After finishing the required infrastructure of a certain plumbing command, the command itself was implemented. And since it was built on the infrastructure below, it was more akin to* <u><I>workflow orchestration</I></u>.
+	3. *After finishing all of the plumbing commands, the procelains above were implemented*.
+- **and a top-down total-dependancy**.
+	1. *No porcelain can work without the plumbings below*.
+	2. *No plumbing can work without the infrastructure below*.
+	3. *Infrastructures are the standalone utilities that are provided to the layers above*.
+
+Neither the plumbings nor the porcelains follow a certain rigid procedure. We've adopted Git's options in these commands, which enables flexible version controlling.
+
+The unsaid goal of this project, other than making version controlling system, was to allow those services on top to orchestrate those below rather than have dedicated implementations. This brings in the concept of SOLID. The architecture is made sure to follow the SOLID principles strictly.
+
+This compliance wasn't entirely due to the mandatory task given in the assignment's requirements. But more importantly, it was because designing the system as told (a top-down design, with a bottom-up implementation) without SOLID in mind, would be impossible.
+
+From the SOLID, three principles were seriously followed: SRP, and DIP. To briefly elaborate on how these were employed in the development of the project:
+- **DIP**:
+  *DIP's adoption* <u><I>has happened naturally</u></I> *as a consequence of the top-down dependency stated earlier*.
+- **SRP**:
+  *SRP's adoption can be traced in the recons, and in the implmentations*.
+  *For the commands that are part of the Git suit, the responsibilities and purposes were already established and we decided not to alter them*.
+  *For the first-layer (infrastructure) the SRP is sensibly traceable*.
+
+
+
+---
+## Below Plumbing
+
+### The Buckets
+
+---
+## Plumbing
+
+From the plumbing commands available at 
+
+---
+## Porcelain
+
+
+
+---

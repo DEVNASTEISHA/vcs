@@ -1,0 +1,13 @@
+{
+	"nodes":[
+		{"id":"330e83298d2a4f9b","type":"text","text":"`vcs init`","x":-300,"y":-580,"width":140,"height":50},
+		{"id":"a4283c28b229ba59","type":"text","text":"`vcs add`","x":-20,"y":-580,"width":140,"height":50},
+		{"id":"4f97c616c1b04881","type":"text","text":"`vcs commit`","x":260,"y":-580,"width":140,"height":50},
+		{"id":"e26beab2a6923e35","type":"text","text":"`vcs reset`","x":540,"y":-580,"width":140,"height":50},
+		{"id":"cfbea4a9e54804b7","type":"text","text":"`vcs log`","x":820,"y":-580,"width":125,"height":50},
+		{"id":"fbbe638caacef939","type":"text","text":"`vcs status`","x":1060,"y":-580,"width":140,"height":50},
+		{"id":"cf4a4b7342cd5157","type":"text","text":"`vcs restore`","x":1340,"y":-580,"width":160,"height":50},
+		{"id":"33e8f8949111abfd","type":"text","text":"`vcs diff`","x":1640,"y":-580,"width":140,"height":50}
+	],
+	"edges":[]
+}
