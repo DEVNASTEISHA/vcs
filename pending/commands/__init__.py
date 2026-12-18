@@ -24,6 +24,9 @@ from commands.commit            import parse_commit,         run_commit
 from commands.reset             import parse_reset,          run_reset
 from commands.restore           import parse_restore,        run_restore
 from commands.init              import parse_init,           run_init
+from commands.log               import parse_log,            run_log
+from commands.diff              import parse_diff,           run_diff
+from commands.status            import parse_status,         run_status
 
 from index.index_store          import DiskIndexStore
 from object.blob_writer         import ObjectStoreBlobWriter
@@ -51,6 +54,9 @@ from vcs.diff_tree_context      import DiffTreeContext
 from vcs.commit_context         import CommitContext
 from vcs.reset_context          import ResetContext
 from vcs.restore_context        import RestoreContext
+from vcs.log_context            import LogContext
+from vcs.diff_context           import DiffContext
+from vcs.status_context         import StatusContext
 
 from worktree.reader            import LocalWorkTreeReader
 from worktree.walker            import LocalWorkTreeWalker
@@ -77,6 +83,9 @@ _REGISTRY = {
     "reset":          (parse_reset,          run_reset,          "reset"),
     "restore":        (parse_restore,        run_restore,        "restore"),
     "init":           (parse_init,           run_init,           "init"),
+    "log":            (parse_log,            run_log,            "log"),
+    "diff":           (parse_diff,           run_diff,           "diff"),
+    "status":         (parse_status,         run_status,         "status"),
 }
 
 
@@ -249,6 +258,89 @@ def dispatch(
                 commits = ObjectStoreCommitReader(objects),
             ),
             writer   = LocalWorkTreeWriter(vcs_dir.parent),
+        )
+        return run(args, ctx, stdin, out, err)
+
+    elif dep_kind == "log":
+        branch = BranchRefStore(vcs_dir)
+        ref_reader = RefReader(HEADReader(vcs_dir), branch)
+        commits = ObjectStoreCommitReader(objects)
+        resolver = RevisionResolver(
+            refs    = ref_reader,
+            objects = objects,
+            commits = commits,
+        )
+        ctx = LogContext(
+            rev_list  = RevListContext(commits=commits, objects=objects, refs=ref_reader),
+            commits   = commits,
+            resolver  = resolver,
+            diff_tree = DiffTreeContext(objects=objects, commits=commits, resolver=resolver),
+        )
+        return run(args, ctx, stdin, out, err)
+
+    elif dep_kind == "diff":
+        branch = BranchRefStore(vcs_dir)
+        ref_reader = RefReader(HEADReader(vcs_dir), branch)
+        commits = ObjectStoreCommitReader(objects)
+        resolver = RevisionResolver(
+            refs    = ref_reader,
+            objects = objects,
+            commits = commits,
+        )
+        index_store = DiskIndexStore(vcs_dir)
+        worktree_reader = LocalWorkTreeReader(vcs_dir.parent)
+        ctx = DiffContext(
+            diff_files = DiffFilesContext(
+                index=index_store, objects=objects, worktree=worktree_reader
+            ),
+            diff_index = DiffIndexContext(
+                index=index_store,
+                objects=objects,
+                commits=commits,
+                resolver=resolver,
+                worktree=worktree_reader,
+            ),
+            diff_tree = DiffTreeContext(
+                objects=objects, commits=commits, resolver=resolver
+            ),
+            refs = ref_reader,
+        )
+        return run(args, ctx, stdin, out, err)
+
+    elif dep_kind == "status":
+        branch = BranchRefStore(vcs_dir)
+        head_reader = HEADReader(vcs_dir)
+        ref_reader = RefReader(head_reader, branch)
+        commits = ObjectStoreCommitReader(objects)
+        resolver = RevisionResolver(
+            refs    = ref_reader,
+            objects = objects,
+            commits = commits,
+        )
+        index_store = DiskIndexStore(vcs_dir)
+        worktree_reader = LocalWorkTreeReader(vcs_dir.parent)
+        ctx = StatusContext(
+            update_index = UpdateIndexContext(
+                index=index_store,
+                blobs=ObjectStoreBlobWriter(objects),
+                worktree=worktree_reader,
+            ),
+            diff_files = DiffFilesContext(
+                index=index_store, objects=objects, worktree=worktree_reader
+            ),
+            diff_index = DiffIndexContext(
+                index=index_store,
+                objects=objects,
+                commits=commits,
+                resolver=resolver,
+                worktree=worktree_reader,
+            ),
+            ls_files = LsFilesContext(
+                index=index_store,
+                walker=LocalWorkTreeWalker(vcs_dir.parent),
+            ),
+            refs = ref_reader,
+            head = head_reader,
         )
         return run(args, ctx, stdin, out, err)
 
