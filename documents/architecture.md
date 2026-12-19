@@ -56,9 +56,46 @@ We have selected the following commands:
 
 Here below I introduce the mechanisms in abstraction:
 
-##### `vcs add <spec>`
+##### `vcs add <args> <pathspec>`
 
+`add`'s workflow is simple, it's mainly a wrapper of `update-index`.
 
+1. **Validate `args`**:
+   The arguments are validated through `run_add(): args.validate()`.
+2. **Validate `<pathspec>`**:
+   The path specification is validated next:
+   ```Python
+   args.pathspecs = read_pathspecs_form_file(args.pathspec_from_file, "add", stin_for_paths)
+   ```
+3. **Expand `<pathspec>`**
+   The worktree is walked under each `pathspec`
+   ```Python
+   # at run_add()
+		return _run_files(...)
+   
+	# at _run_files():
+		walker = LocalWorkTreeWalker(ctx.root)
+		# either 
+		expanded = expand_or_walk_files(args.pathspecs, walker, idx)
+		
+		return run_update_index(
+			UpdateIndexArgs(
+				add=not args.update,
+				remove=remove_enabled,
+				verbose=args.verbose,
+				chmod=args.chmod,
+				paths=expanded,
+			),
+			ctx.update_index,
+			stdin,
+			out,
+			err
+		)
+   ```
+	 - Directories expand <u>recursively</u>.
+	 - Reular files pass through; symlinks warn-and-skip; missing paths pass through raw (so deletions reach `--remmove`).
+	 - The flags are mapped to `update-index`'s flag list and are passed to the `update-index`.
+1. Return exist code, 0 in success or no failure, 1 in error or failure.
 
 ---
 ##### `vcs commit <spec>`
