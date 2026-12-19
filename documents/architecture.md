@@ -38,15 +38,15 @@ You can see how everything is built [[architecture.canvas|here]].
 We have selected the following commands:
 
 1. **`vcs init`**:
-   *Which initializes the `.vcs` repository in the current directory*.
+   *Initializes the `.vcs` repository in the current directory*.
 2. **`vcs add <spec>`**:
-   *Which updates the index file according to the specification given after the command*.
+   *Updates the index file according to the specification given after the command*.
 3. **`vcs commit <spec>`**:
-   *Which reads the index, and after a few certain steps makes a `commit` object according to the given specification*.
+   *Reads the index, and after a few certain steps makes a `commit` object according to the given specification*.
 4. **`vcs reset <spec>`**:
-   *Which walks over the commit objects and allows version controlling*.
+   *Walks over the commit objects and allows version controlling*.
 5. **`vcs restore <spec>`**:
-   *Which restores the contents from the given index to the working directory*.
+   *Restores the contents from the given index to the working directory*.
 6. **`vcs status`**:
    ==🔴Blank==
 7. **`vcs log <spec>`**:
