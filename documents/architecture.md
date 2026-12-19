@@ -100,17 +100,113 @@ Here below I introduce the mechanisms in abstraction:
 ---
 ##### `vcs commit <spec>`
 
-
+1. **Validate `<spec>`**
+2. **Read `<pathspec>`**
+3. **Resolve HEAD**
+   ```Python
+   head_oid = ctx.refs.resolve("HEAD")
+   ```
+   Which returns either an `oid` or `None` on failure.
+4. **Build the commit tree**:
+   Make a commit tree.
+	- `pathspec` mode:
+	  *start from HEAD's flattened tree*
+	  *overlay worktree files matched by `pathspec` by `hash_and_store()`ing each*,
+	  *drop HEAD paths matched by `pathspec` but absent in worktree. Errors if nothing matched*.
+	- `index` mode:
+	  *Commit exactly what's staged*.
+	  `_build_index_tree -> TreeBuilder.build(load_index())`.
+5. **Empty commit gate**
+6. **Compose message given in `-m`**:
+   `-m` values joined by blank lines, else `stdin`.
+7. **Empty commit-message gate**
+8. **Create commit object**:
+   If unborn (initial commit), `parents = []`, else `parents = [HEAD oid]`,
+   `commit_oid = hash_and_store_commit(tree, parents, message)`.
+9. **Advance HEAD**:
+   Guarded update: `REquireAbsent()` if unborn, `RequireOid(HEAD)` o.w. .
+10. **Print Commit `oid`**:
+    new oid to `stdout` unless `-q`.
 
 ---
 ##### `vcs reset <spec>`
 
+###### Path mode: `reset [<treeish>] -- <pathspec>...`
 
+Index-only partial restore from a tree, the inverse of `add <pathspec>`. This mode overlaps and. to a certain extent, is identical to `vcs restore --source=<tree-ish> --staged <pathspec>`.
+
+
+| `vcs reset`                  | equivalent `vcs restore`                      |
+| ---------------------------- | --------------------------------------------- |
+| `reset -- <pathspec>`        | `restore --staged <pathspec>`                 |
+| `reset <tree> -- <pathspec>` | `restore --staged --source=<tree> <pathspec>` |
+
+
+1. **Resolve target**:
+   default is `HEAD`; resolves the `[<treeish>]` to oid, peel `commit -> tree`, flatten `tree -> {path: IndexEntry}`.
+   > **Note**:
+   > Peeling in Git refers to dereferencing, e.g. going from a `ref` to the annotated tag object to a `ref` on the commit it points to and from there to the tree it's wrapped around.
+2. **Load old index**.
+3. **Apply `pathspec`**:
+   For each matched entry, do `old_idx.add(entry)`.
+   For each matched old-index entry absent from target, do `old_idx.remove(path)`.
+4. **Save Index**:
+   Worktree untouched, HEAD untouched.
+
+###### Commit mode: `reset [--soft|--mixed|--hard] [<commit>]`
+
+Moves HEAD, then progressively undo more layers as `--soft < --mixed < --hard`. The tree is the source of truth; index and worktree are brought into line with it.
+
+1. **Resolve current HEAD (may be `None`)**.
+2. **Resolve target**:
+   Default is `HEAD`.
+   verify it's a commit.
+   read its tree oid (peel).
+3. **Pre-load for `--hard`**:
+   Flatten target `tree -> {path: IndexEntry}`.
+4. **Move HEAD**:
+   Guarded `update-ref`,
+   `RequireAbsent()` if unborn else `RequireOid(current)`,
+   target is resolved commit oid.
+5. **`--soft` -> Stop**:
+   Index and worktree untouched.
+6. **Rewrite index**:
+   `read-tree <target-tree>` (fully flatten plus a new index).
+7. **`--mixed` -> Stop**:
+   Worktree untouched.
+   Index updated.
+8. **`--hard`-> Materialize worktree**:
+   `checkout-index -a -f` (writes every index entry, forces overwrites).
+   Both index and worktree are updated.
 
 ---
 ##### `vcs restore <spec>`
 
+`restore` can have two destinations, but always comes with one source. One snapshot source (index or a tree, technically no difference), optionally two destinations (index, worktree). It computes what the matched slice of the world should look like, then projects that slice onto whichever layers the caller asked for.
 
+> **Note**:
+> *Checking out*, according to the glossary, is the action of updating all or part of the working tree with a tree object or blob from the object sore, and updating the index and HEAD if the whole working tree has been pointed at a new branch.
+
+1. **Validate**
+2. **Determine destination**
+   `worktree` by default, `index` if `--staged`, both if `-S -W`.
+3. **Determine source**
+   for explicit `--source=<rev>`, resolve `<rev>` to tree (peel commit if needed).
+   for `--staged` without source, default it `HEAD`.
+   for worktree-only and no source, default is the index itself.
+4. **Load old index**:
+   Flatten source to `{path: IndexEntry}` (or reuse index entries when source = index).
+5. **Read `pathspec`s**:
+   Positional or from `--pathspec-from-file`, rejects empty.
+6. **Partition**:
+   `matched_target`: source entries matching `pathspec`.
+   `remove_set`: old-index paths matching `pathspec` but absent from source.
+7. **If destination touches index (`--staged` or `-S -W`)**:
+   Apply changes to `old_idx` and `add` matched target entries, `remove` 'remove-set' entries, save.
+8. **If destination touches worktree (default or `-S -W`)**:
+   `IndexCheckout(matched_target, force=True)` writes matched files from object store.
+   Then `writer.remove(path)` for each remove-set path.
+9. **Exit with 0**
 
 ---
 ##### `vcs status`
@@ -134,6 +230,75 @@ Here below I introduce the mechanisms in abstraction:
 Describe every plumbing in abstraction. Including the required main infrastructures.
 The required main infrastructures should be mentioned for establishing the fundamentals of the next header which is about "Necessary Infrastructures".
 %%
+
+##### `vcs hash-object`
+
+> **Note**:
+> `hash-object` computes the object ID of a file or `stdin`, and optionally stores the resulting object.
+
+> **Object**:
+> Object is the fundamental unit of storage.
+
+> **Object Store**:
+> Object store is the database in which objects are stored.
+##### `vcs cat-file`
+
+> **Note**:
+> Provide the contents, type, or size of an object. Or check its existence.
+
+##### `vcs commit-tree`
+
+> **Note**:
+> A snapshot of a tree plus metadata (author, committer, message); points to a parent commit (may be null) and wraps around a tree.
+
+##### `vcs update-index`
+
+> **Index**:
+> The binary file `.vcs/index` recording the entries (path, mode, oid, stat) for the next commit.
+
+> **Note**:
+> Register file contents in the index, or apply index-level operations (refresh, chmod, removal).
+
+##### `vcs write-tree`
+
+> **Note**:
+> Create a tree object from the current index contents.
+
+> **Tree**:
+> A directory snapshot, is an object, an ordered list of `<mode> <type> <oid>\t<name>` entries.
+
+##### `vcs read-tree`
+
+> **Note**:
+> Read tree information from a tree-ish object into the index, replacing its contents.
+
+> **Tree-ish**:
+> Any revision that resolves to a tree (a tree oid, or a commit, whose root tree is extracted).
+
+##### `vcs update-ref`
+
+> **Note**:
+> Safely update or delete the object name stored in a ref, with an optional compare-and-swap guard.
+
+> **ref**:
+> A named pointer to an oid, stored under `.vcs/refs/`; `HEAD` is a sumbolic ref pointing at `refs/heads/main`.
+
+##### `vcs rev-parse`
+
+> **Note**:
+> Resolve revision expressions (`HEAD`, `HEAD~2`, `HEAD^{tree}`, `<commit>:<path>`, oid prefixes) into full object IDs.
+
+> **Revision expression**:
+> Any human-friendly name that resolves to a repository object; the syntax includes refs, oid prefixes, and parent / path steps.
+
+
+##### `vcs checkout-index`
+
+> **Note**:
+> *Copy files from the index to the working tree*. Copies all listed files from the index to the working directory (not overwriting existing files).
+
+> **Checking out**:
+> The action of updating all or part of the working tree with a tree object or blob from the object database.
 
 ---
 ## Necessary Infrastructures
