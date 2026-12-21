@@ -13,11 +13,11 @@ We have selected the following commands:
 5. **`vcs restore <spec>`**:
    *Restores the contents from the given index to the working directory*.
 6. **`vcs status`**:
-   ==🔴Blank==
+   *Summarizes staged changes, unstaged changes, and untracked files (see `norossan-architecture.md`)*.
 7. **`vcs log <spec>`**:
-   ==🔴Blank==
+   *Walks commit history from a revision and displays commit metadata, messages, and optional patches (see `norossan-architecture.md`)*.
 8. **`vcs diff <spec>`**:
-   ==🔴Blank==
+   *Compares working tree, index, and commit/tree snapshots in unified diff format (see `norossan-architecture.md`)*.
 
 Here below I introduce the mechanisms in abstraction:
 
