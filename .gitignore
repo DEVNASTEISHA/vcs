@@ -18,3 +18,4 @@ __pycache__/
 
 **/bin/*
 !**/bin/vcs
+!**/bin/scenarios
