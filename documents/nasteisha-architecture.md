@@ -1,38 +1,3 @@
-## Abstract
-
-The architecture of the project follows
-- **a top-down design**,
-	1. *The porcelain commands are researched first, and the combination of the commands are carefully selected so that in the end, with the selected porcelains, a baseline local version controlling could be possible*.
-	2. *Then the underlying plumbings were researched, including the general mechanisms and the technical workflow of those plumbings, in addition to what purpose they serve*.
-	3. *Later on, the use-cases were established which we refer to them as __Recons__.
-	4. *Through these use-cases, we got capable of* <u><I>deriving</I></u> *essential infrastructres and later categorized them as __Buckets__*.
-	5. *Through the concept of bucket were we able to adopt SOLID in the design*.
-- **with a bottom-up implementation**.
-	1. *The infrastructures, use-cases, and necessary design-relevant requirements were established on the paper. All we had to do was to bring them into reality. So the infrastructue was developed* <u><I>per pumbing-command</I></u>.
-	2. *After finishing the required infrastructure of a certain plumbing command, the command itself was implemented. And since it was built on the infrastructure below, it was more akin to* <u><I>workflow orchestration</I></u>.
-	3. *After finishing all of the plumbing commands, the procelains above were implemented*.
-- **and a top-down total-dependancy**.
-	1. *No porcelain can work without the plumbings below*.
-	2. *No plumbing can work without the infrastructure below*.
-	3. *Infrastructures are the standalone utilities that are provided to the layers above*.
-
-Neither the plumbings nor the porcelains follow a certain rigid procedure. We've adopted Git's options in these commands, which enables flexible version controlling.
-
-The unsaid goal of this project, other than making version controlling system, was to allow those services on top to orchestrate those below rather than have dedicated implementations. This brings in the concept of SOLID. The architecture is made sure to follow the SOLID principles strictly.
-
-This compliance wasn't entirely due to the mandatory task given in the assignment's requirements. But more importantly, it was because designing the system as told (a top-down design, with a bottom-up implementation) without SOLID in mind, would be impossible.
-
-From the SOLID, three principles were seriously followed: SRP, and DIP. To briefly elaborate on how these were employed in the development of the project:
-- **DIP**:
-  *DIP's adoption* <u><I>has happened naturally</u></I> *as a consequence of the top-down dependency stated earlier*.
-- **SRP**:
-  *SRP's adoption can be traced in the recons, and in the implmentations*.
-  *For the commands that are part of the Git suit, the responsibilities and purposes were already established and we decided not to alter them*.
-  *For the first-layer (infrastructure) the SRP is sensibly traceable*.
-
-You can see how everything is built [[architecture.canvas|here]].
-
----
 ## Porcelain Commands
 
 We have selected the following commands:
@@ -209,28 +174,7 @@ Moves HEAD, then progressively undo more layers as `--soft < --mixed < --hard`. 
 9. **Exit with 0**
 
 ---
-##### `vcs status`
-
-
-
----
-##### `vcs log <spec>`
-
-
-
----
-##### `vcs diff <spec>`
-
-
-
----
 ## Plumbings In Use
-
-%%
-Describe every plumbing in abstraction. Including the required main infrastructures.
-The required main infrastructures should be mentioned for establishing the fundamentals of the next header which is about "Necessary Infrastructures".
-%%
-
 ##### `vcs hash-object`
 
 > **Note**:
@@ -241,6 +185,20 @@ The required main infrastructures should be mentioned for establishing the funda
 
 > **Object Store**:
 > Object store is the database in which objects are stored.
+
+1. **Validate**
+2. **Pick input source**:
+   `--stdin`: Read raw bytes from `stdin` once
+   `--stdin-paths`: Read one path per line from `stdin`, then read each file.
+3. **Per payload**:
+   Encode as `<type> SP <len> NUL <payload in bytes>`, compute SHA-1 hexdigest as oid.
+4. **Optionally store**:
+   Only if `-w` is passed.
+5. **Emit oid**:
+   One 40-hex oid per line to `stdout`, in input order.
+6. **Return exit code**
+
+---
 ##### `vcs cat-file`
 
 > **Note**:
@@ -251,7 +209,22 @@ The required main infrastructures should be mentioned for establishing the funda
 > **Note**:
 > A snapshot of a tree plus metadata (author, committer, message); points to a parent commit (may be null) and wraps around a tree.
 
+1. **Parse argv**:
+   Only one of `-t` / `-s` / `-e` / `-p` plus one `oid`. Flags are mutually exclusive.
+2. **Validate**
+3. **Resolve the object name**:
+   `resolve_oid(name, store)` makes a passed oid of length >= 40 a full SHA-1 oid of an object in case of no collisions.
+4. **Read the object**:
+   Decode header and body from the store, classify as `blob` / `tree` / `commit`.
+   > **Note**:
+   > We didn't need tags so we didn't adopt them from Git suit.
+5. **Perform the action**
+6. **Return exit code**
+
+---
 ##### `vcs update-index`
+
+`Update-index` is `Index` mutation applied as a transaction. It picks one source of mutations, feeds them through a uniform `IndexMutation` interface, applies them to the loaded `Index`, and persists the result.
 
 > **Index**:
 > The binary file `.vcs/index` recording the entries (path, mode, oid, stat) for the next commit.
@@ -259,7 +232,30 @@ The required main infrastructures should be mentioned for establishing the funda
 > **Note**:
 > Register file contents in the index, or apply index-level operations (refresh, chmod, removal).
 
+1. **Parse argv**:
+   Collect flags (`--add`, `--remove`, `--force-remove`, `--stdin`, `-z`, `--index-info`, `--verbose`, `--refresh`, `--show-index-version`, `--chmod=+/-x`) and positional paths (relative).
+2. **Validate**:
+   Source flags are `--stdin`, `--index-info`, and `--refresh`. These are mutually exclusive.
+3. **Load index**:
+   `IndexManager.load()` returns `Index` or empty.
+4. **Pick the source**:
+   `--index-info`: Calls `IndexInfoSource(iter_stdin_lines(stdin, null))` which in turn reads structured `mode SP type SP oid TAB path` lines from `stdin`.
+   `--stdin`: Calls `FileArgsSource(relative stdin paths, add, remove, force_remove, chmod, worktree, blobs)` which in turn performs everything given the relative paths and performs a suitable add / remove / force remove / `chmod` etc.
+   `--refresh`: Calls `RefreshSource(paths or all-tracked, worktree)` which in turn refreshes the index or the worktree.
+   Default is `--stdin`.
+5. **Apply the mutation stream**:
+   For each `mutation in source.mutations(idx)`, call `mutation.apply(idx)`. Which applies the changes on the mutation to the index.
+   > **Note**:
+   > A mutation is a small, immutable value object that represents **one atomic change to the in-memory `Index`**.
+   > "Set this entry", "remove this path", "refresh this entry's stat", "flip the exec bit". It's not the change itself, it's the description of a change, upon `mutation.apply(idx)` the change is applied.
+6. **Save Index**:
+   `IndexManager.save(idx)`.
+7. **Return exit code**.
+
+---
 ##### `vcs write-tree`
+
+`Write-tree` is a pure index to tree *projection*. It reads the index, interprets the flat path list as a directory hierarchy, recursively encodes each directory as a `tree` object, stores them in the object database and returns the root tree oid.
 
 > **Note**:
 > Create a tree object from the current index contents.
@@ -267,7 +263,21 @@ The required main infrastructures should be mentioned for establishing the funda
 > **Tree**:
 > A directory snapshot, is an object, an ordered list of `<mode> <type> <oid>\t<name>` entries.
 
+1. **Load index**:
+   `IndexManager.load()`, which loads the `Index`.
+2. **Build tree graph**:
+   `TreeBuilder(objects).build(idx)`:
+   ==Verify every blob oid in the index exists in the object store==.
+3. **Write bottom-up**:
+   Perform a depth first and `hash_and_store_tree(...)` the parents after `hash_and_maybe_store(...)` children so parents know their children's oids.
+4. **Emit root oid**:
+   Print the root tree oid to `stdout`.
+5. **Return exit code**
+
+---
 ##### `vcs read-tree`
+
+`Read-tree` is the inverse of `write-tree`, A worktree is *projected* to the `Index`. Where `read-tree` packs a tree, while maintaining its hierarchy, down into a flat index entries.
 
 > **Note**:
 > Read tree information from a tree-ish object into the index, replacing its contents.
@@ -275,7 +285,24 @@ The required main infrastructures should be mentioned for establishing the funda
 > **Tree-ish**:
 > Any revision that resolves to a tree (a tree oid, or a commit, whose root tree is extracted).
 
+1. **Parse args and validate**
+2. **Choose entry source**
+   `--empty`: Empty list, no object lookup.
+   `<tree-ish>`: Resolve the revision expression to oid, then read the object, then assert `type == "tree"`, then flatten it through `TreeFlattener(objects).flatten(tree_obj)`.
+3. **Flatten Recursively**:
+   `TreeFlattener.flatten` walks the tree in a depth-first fashion. Each `tree` entry in a tree is itself read and recursed, each object entry becomes an `IndexEntry(path, oid, mode, EMPTY_STAT)`.
+4. **`--dry-run`**:
+   Stop at this step if this option is passed.
+5. **Replace index**:
+   `IndexManager.save(Index(entries))`. A collective replacement. Prior entries are discarded, <u>no merge</u>.
+6. **Return exit code**.
+
+---
 ##### `vcs update-ref`
+
+`Update-ref` is a guarded, compare-and-swap-ref mutation. The command's whole job is to express *what must currently be true* (`Guard`) alongside *what should become true* (`new-oid` / delete).
+`RefReader` resolves the current value, `Gaurd.check` validates the precondition, and the branch file is replaced atomically.
+`HEAD` is treated as a symbolic "alias", writing `HEAD` naturally dereferences to `refs/heads/main`. The phyisical write always lands on `refs/heads/main` as well.
 
 > **Note**:
 > Safely update or delete the object name stored in a ref, with an optional compare-and-swap guard.
@@ -283,6 +310,29 @@ The required main infrastructures should be mentioned for establishing the funda
 > **ref**:
 > A named pointer to an oid, stored under `.vcs/refs/`; `HEAD` is a sumbolic ref pointing at `refs/heads/main`.
 
+1. **Parse and validate**
+2. **Determine mode and shape**
+   *Delete mode*: `<ref> [<old-oid>]`,
+   *Update mode*: `<ref> <new-oid> [<old-oid>]`,
+3. **Parse `<old-oid>` into a `Gaurd`**:
+   Check if absent: `NoGuard`, the `ref` is overwritten regardless of its current value (or absence).
+   If `"0"*40` ref must not exist yet.
+   If a 40-hex != `"9"*40` then `RequireOid(oid)`, ref must currently equal `oid`.
+   Anything else should raise error.
+4. **Validate again**:
+   `<ref>` ∈ `ACCEPTED_REFS`. Accepted refs are `refs/heads/main` and `HEAD`.
+   Delete mode cannot pair with `RequireAbsent`.
+   Update mode: `<new-oid>` must be full 40-hex and non-zero; zero-oid is delete-only.
+5. **Execute through**:
+   *Update*: `refs.update(ref, new_oid, guard)`
+   *Delete*: `refs.delete(ref, guard)`
+6. **Inside the `RefWriter`**:
+   *SET* `current = reader.resolve(ref)`, which resolves symbolic refs (`HEAD` to `refs/heads/main`) and resolves the ref to oid (peeling in a sense).
+   *DO* `guard.check(ref, current)` and raise error on mismatch.
+   *DO* `branch.write(new_oid)` or `branch.delete()` which atomically replaces and or unlinks.
+7. **Return exit code**
+
+---
 ##### `vcs rev-parse`
 
 > **Note**:
@@ -291,8 +341,25 @@ The required main infrastructures should be mentioned for establishing the funda
 > **Revision expression**:
 > Any human-friendly name that resolves to a repository object; the syntax includes refs, oid prefixes, and parent / path steps.
 
+1. **Parse and validate**
+2. **For each `<rev>`**
+   Hand it to `RevisionResolver.resolver(expr)` then:
+   *DO* parse the expression into `base` + ordered suffixes (`-n` parent step, `^n` parent step, `^{type}` peel, `:path` path-in-tree). `@` aliases to `HEAD`.
+   *DO* resolve the base trying `RefLookup` which fetches head through `HEAD` or `refs/heads/main`.
+   *APPLY* each revision suffix:
+	- `-n` / `^n`: read the commit, step to `parents[0]` n times,
+	- `^{commit|tree|object}`: Peel fits, then take its parent tree.
+	- `:path`: Walk from the commit's parent down the path components via `lookup_path`. For example `HEAD~2:src/main.py` returns the oid of `main.py` two commits back.
+3. **Print**:
+   One resolved 40-hex oid per line to `stdout`.
+4. **Return exit**.
 
+---
 ##### `vcs checkout-index`
+
+`Checkout-index` is the index to worktree projects. It reads the index, fetches each selected entry's blob from the object store, and writes it to the working tree.
+Respecting `--force` (overwrite policy), `--prefix` (relocation), and `q` (silence). HEAD and refs aren't consulted, nor are they altered.
+Since the objects are restored from the index, no additional staging is necessary.
 
 > **Note**:
 > *Copy files from the index to the working tree*. Copies all listed files from the index to the working directory (not overwriting existing files).
@@ -300,11 +367,28 @@ The required main infrastructures should be mentioned for establishing the funda
 > **Checking out**:
 > The action of updating all or part of the working tree with a tree object or blob from the object database.
 
----
-## Necessary Infrastructures
-
-%%
-Select a few most necessary infrastructure including from within every plumbing command.
-%%
+1. **Parse and validate**
+2. **Validate**:
+   Three path sources:
+   `-a`, `--stdin` explicit paths which are mutually exclusive.
+   `-z` requires `--stdin`.
+3. **Determine path set**:
+   Either of the following three:
+	- `-a`: means every entry in the index.
+	- `--stdin`: means paths are in the `stdin`, split by `LF` or `NUL` (per `-z`), normalize each to relative directories.
+	- Use explicit paths as given.
+4. **Load index**:
+   `IndexManager.load()`
+5. **Per-entry checkout**:
+   `IndexCheckout(objects, writer).checkout(idx, paths, force, prefix)`:
+	- Reject unsupported modes (symlinks, gitlink, tree).
+	- Read the blob from the object store; asset it's a `blob`.
+	- Compute target path: `prefix + entry.path`.
+	- If the target already exists and `not --force` the record `skipped_exits` and skip it.
+	- Otherwise write the blob byets, setting executable bit per mode (`0o100755` is the executable mode).
+	- Record `written` / `overwritten` based on prior existence.
+	- If the given path wasn't in the index record `akipped_not_in_index`.
+6. **Report (unless `-q`)*
+7. **Return exit code**
 
 ---
